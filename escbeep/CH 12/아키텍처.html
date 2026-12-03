@@ -1,0 +1,1333 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>인스타그램 서비스 설계</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500;700&family=IBM+Plex+Sans+KR:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  --bg: #f3f5f7; --surface: #ffffff; --surface-2: #f8fafb; --ink: #15212c; --muted: #5a6875; --line: #d9e0e6;
+  --accent: #1f4f86; --accent-soft: #e4ecf6; --pass: #2e7a4c; --pass-soft: #e3f1e8;
+  --hold: #a86a12; --hold-soft: #f8eedb; --block: #b23a2e; --block-soft: #f7e3e0; --plan: #6b4fa3; --plan-soft: #eee8f7;
+  --series-1: #2a78d6; --series-2: #eb6834; --series-3: #1baf7a;
+  --font-display: "Hahmlet", "Noto Serif KR", "AppleMyungjo", serif;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-data: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --radius: 10px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1419; --surface: #171e26; --surface-2: #1c242d; --ink: #e3e9ef; --muted: #96a3af; --line: #2a3541;
+    --accent: #7fb0e8; --accent-soft: #1b2b3e; --pass: #6cc191; --pass-soft: #16291f;
+    --hold: #e0a858; --hold-soft: #2e2414; --block: #ef8a7e; --block-soft: #331b18; --plan: #b7a0e6; --plan-soft: #251e36;
+    --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1419; --surface: #171e26; --surface-2: #1c242d; --ink: #e3e9ef; --muted: #96a3af; --line: #2a3541;
+  --accent: #7fb0e8; --accent-soft: #1b2b3e; --pass: #6cc191; --pass-soft: #16291f;
+  --hold: #e0a858; --hold-soft: #2e2414; --block: #ef8a7e; --block-soft: #331b18; --plan: #b7a0e6; --plan-soft: #251e36;
+  --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.65 var(--font-body); word-break: keep-all; overflow-wrap: anywhere; }
+main { max-width: 1080px; margin: 0 auto; padding: 28px 16px 64px; }
+h1, h2, h3, h4 { font-family: var(--font-display); line-height: 1.3; margin: 0; }
+h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); }
+h2 { font-size: 1.3rem; margin: 48px 0 6px; scroll-margin-top: 16px; }
+h3 { font-size: 1.06rem; margin: 26px 0 6px; scroll-margin-top: 16px; }
+h4 { font-size: .96rem; margin: 18px 0 6px; }
+.card h3, .card h4 { margin-top: 0; }
+p { margin: 0 0 10px; }
+a { color: var(--accent); }
+code, .mono { font-family: var(--font-data); font-size: .86em; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button { font: inherit; font-size: .84rem; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+input[type="range"] { accent-color: var(--accent); width: 100%; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+.lede { color: var(--muted); margin: 6px 0 0; }
+.sub { color: var(--muted); font-size: .9rem; margin: 0 0 14px; }
+.asof { font-family: var(--font-data); font-size: .78rem; color: var(--muted); margin-top: 10px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 0; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 999px; font-size: .78rem; font-weight: 600; border: 1px solid var(--line); background: var(--surface); white-space: nowrap; }
+.chip.pass { background: var(--pass-soft); color: var(--pass); border-color: transparent; }
+.chip.hold { background: var(--hold-soft); color: var(--hold); border-color: transparent; }
+.chip.block { background: var(--block-soft); color: var(--block); border-color: transparent; }
+.chip.plan { background: var(--plan-soft); color: var(--plan); border-color: transparent; }
+.chip.info { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; min-width: 0; }
+.verdict { margin-top: 20px; border-left: 4px solid var(--accent); }
+.verdict strong { font-size: 1.05rem; }
+.grid { display: grid; gap: 12px; }
+.two { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); margin-top: 12px; }
+.three { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); margin-top: 12px; }
+.kpis { grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); margin-top: 16px; }
+.kpi .num { font-family: var(--font-data); font-size: 1.45rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.kpi .unit { font-size: .85rem; color: var(--muted); margin-left: 2px; }
+.kpi .lbl { color: var(--muted); font-size: .84rem; }
+.kpi .src { display: block; margin-top: 6px; font-size: .74rem; color: var(--muted); }
+.src-tag { display: inline-block; max-width: 100%; font-family: var(--font-data); font-size: .7rem; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; margin-left: 4px; white-space: nowrap; }
+.note { font-size: .86rem; color: var(--muted); }
+.callout { margin-top: 12px; border-left: 4px solid var(--hold); }
+.callout.def { border-left-color: var(--accent); }
+ul.plain, ol.plain { margin: 6px 0 0; padding-left: 18px; font-size: .9rem; }
+ul.plain li, ol.plain li { margin: 3px 0; }
+
+figure.fig { margin: 14px 0 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+figure.fig figcaption { font-size: .86rem; color: var(--muted); margin-top: 10px; }
+.scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.scroll-x > svg { display: block; min-width: 760px; }
+svg text { font-family: var(--font-body); fill: var(--ink); }
+svg .t { font-size: 13px; font-weight: 600; }
+svg .s { font-size: 11.5px; fill: var(--muted); }
+svg .lb { font-size: 11.5px; fill: var(--muted); paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
+svg .bx { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+svg .bx.key { fill: var(--accent-soft); stroke: var(--accent); }
+svg .bx.new { fill: var(--pass-soft); stroke: var(--pass); }
+svg .bx.ext { fill: var(--surface-2); stroke: var(--muted); stroke-dasharray: 4 3; }
+svg .zone { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 6 5; }
+svg .zlb { font-size: 11.5px; fill: var(--muted); font-weight: 600; }
+svg .ln { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+svg .ln.async { stroke-dasharray: 6 4; }
+svg .ln.hot { stroke: var(--accent); stroke-width: 2.4; }
+svg .lbg { fill: var(--surface); }
+svg .newtag { font-size: 10.5px; fill: var(--pass); font-weight: 600; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; color: var(--muted); font-size: .8rem; margin-top: 8px; }
+.legend .sw { display: inline-block; width: 22px; height: 12px; vertical-align: -1px; margin-right: 5px; border-radius: 3px; border: 1.5px solid var(--line); background: var(--surface); }
+.legend .sw.key { border-color: var(--accent); background: var(--accent-soft); }
+.legend .sw.new { border-color: var(--pass); background: var(--pass-soft); }
+.legend .ln-s, .legend .ln-d { display: inline-block; width: 26px; border-top: 2px solid var(--muted); vertical-align: 3px; margin-right: 5px; }
+.legend .ln-d { border-top-style: dashed; }
+
+.table-wrap { overflow-x: auto; margin-top: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { width: 100%; border-collapse: collapse; font-size: .86rem; overflow-wrap: break-word; }
+table.wide { min-width: 640px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { background: var(--accent-soft); font-weight: 600; }
+td.num, th.num { text-align: right; font-family: var(--font-data); font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr:last-child td { border-bottom: none; }
+td.bad { color: var(--block); }
+td b.pick { color: var(--pass); }
+@media (max-width: 640px) {
+  table.cards { min-width: 0; }
+  table.cards thead { display: none; }
+  table.cards tr { display: block; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  table.cards td { display: block; border: 0; padding: 2px 0; }
+  table.cards td.num { text-align: left; }
+  table.cards td::before { content: attr(data-l); display: inline-block; min-width: 4.6em; color: var(--muted); font-size: .76rem; margin-right: 6px; font-family: var(--font-body); }
+}
+
+/* 단계 띠 */
+.stage-band { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.stage-band .st { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--surface); font-size: .86rem; }
+.stage-band .st b { display: block; font-family: var(--font-display); font-size: .98rem; }
+.stage-band .st .mono { color: var(--muted); }
+@media (max-width: 640px) { .stage-band { grid-template-columns: 1fr; } }
+
+/* 항목 표지 */
+.item-head { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; }
+.item-head .chip { font-weight: 500; }
+
+/* 계산기 */
+.calc .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.calc label { display: grid; grid-template-columns: minmax(0, 9em) 1fr 6.5em; gap: 10px; align-items: center; font-size: .88rem; margin: 6px 0; }
+.calc output { font-family: var(--font-data); font-variant-numeric: tabular-nums; text-align: right; }
+.calc-out { margin: 12px 0 0; font-weight: 600; }
+.calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 8px; margin-top: 10px; }
+.calc-grid div { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--surface-2); }
+.calc-grid .k { display: block; font-size: .78rem; color: var(--muted); }
+.calc-grid .v { font-family: var(--font-data); font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.seg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.calc .row { display: grid; grid-template-columns: minmax(0, 9em) 1fr; gap: 10px; align-items: center; font-size: .88rem; margin: 6px 0; }
+@media (max-width: 520px) { .calc label, .calc .row { grid-template-columns: 1fr; gap: 2px; } .calc output { text-align: left; } }
+
+/* 단계별 재생 */
+[data-step] { transition: opacity .3s; } [data-step].off { opacity: .12; }
+.steps-bar { display: flex; gap: 8px; align-items: center; margin-top: 8px; font-size: .84rem; flex-wrap: wrap; }
+.steps-bar input { flex: 1 1 120px; width: auto; } .steps-cap { flex: 1 1 100%; color: var(--ink); }
+
+/* 퀴즈 */
+.q { margin-top: 10px; } .q legend { font-weight: 600; padding: 0 4px; }
+.q button { display: block; width: 100%; text-align: left; font: inherit; font-size: .9rem; margin: 6px 0 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; }
+.q button.right { border-color: var(--pass); background: var(--pass-soft); } .q button.wrong { border-color: var(--block); background: var(--block-soft); }
+.q button.right::before { content: "맞음 · "; font-weight: 600; } .q button.wrong::before { content: "틀림 · "; font-weight: 600; }
+.why { font-size: .86rem; color: var(--muted); margin: 8px 0 0; }
+
+details { margin-top: 10px; }
+details > summary { cursor: pointer; font-size: .88rem; color: var(--accent); }
+.decide { border-left: 4px solid var(--plan); }
+.unknown { border-left: 4px solid var(--hold); }
+nav.toc { margin-top: 18px; font-size: .88rem; }
+nav.toc ol { margin: 0; padding-left: 20px; columns: 2 240px; }
+.foot { margin-top: 48px; color: var(--muted); font-size: .82rem; border-top: 1px solid var(--line); padding-top: 14px; }
+.foot ul { padding-left: 18px; }
+tr[hidden] { display: none !important; }
+@media print { body { background: #fff; } .card, figure { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>인스타그램 서비스 설계</h1>
+    <p class="lede">『요즘 개발자를 위한 시스템 설계 수업』 12장의 조건을 다시 계산하고, 최소·확장·대규모 3단계와 항목 여섯 개로 나눠 설계했다.</p>
+    <div class="chips"><span class="chip info">12장 인스타그램</span><span class="chip plan">3단계 × 항목 6개</span><span class="chip hold">피크는 평균의 5배로 가정</span><span class="chip pass">책 계산 오류 6곳 표시</span></div>
+    <div class="card verdict"><strong>가장 무거운 것은 서버 수가 아니라 사진 바이트와 팬아웃이다.</strong> 바이트는 처음부터 API 서버 밖(직접 업로드, CDN)으로 뺀다. 팬아웃은 섞기와 활성 사용자 캐시로, 뜨거운 수는 1초 모아서 반영으로 받는다. 근거는 책의 가정으로 다시 계산한 숫자와 메타·인스타그램 공개 자료다.</div>
+    <div class="grid kpis">
+      <div class="card kpi"><div class="lbl">사진 업로드 피크</div><div class="num">1,157<span class="unit">장/s</span></div><span class="src">계산 · 책의 230은 하루 평균</span></div>
+      <div class="card kpi"><div class="lbl">사진 노출 피크</div><div class="num">578,704<span class="unit">/s</span></div><span class="src">계산 · 하루 100억, 책의 전송 가정</span></div>
+      <div class="card kpi"><div class="lbl">전송 평균</div><div class="num">4.63 → 0.28<span class="unit">Tbps</span></div><span class="src">계산 · 원본 대신 300KB 변환본</span></div>
+      <div class="card kpi"><div class="lbl">5년 사진 원시 저장</div><div class="num">425.8<span class="unit">PB</span></div><span class="src">계산 · 3벌 복제면 595.7PB, 배수는 f4</span></div>
+      <div class="card kpi"><div class="lbl">좋아요 피크</div><div class="num">115,741<span class="unit">/s</span></div><span class="src">계산 · 책 평균 23,000의 5배</span></div>
+    </div>
+    <p class="asof">2026-12-01 · 책 12장, 메타·인스타그램 공개 자료 · 개인 학습용</p>
+    <nav class="toc" aria-label="목차"><ol>
+      <li><a href="#req">요구사항</a></li>
+      <li><a href="#scale">규모</a></li>
+      <li><a href="#journey">사진 한 장의 여정</a></li>
+      <li><a href="#s1">1단계 최소</a></li>
+      <li><a href="#s2">2단계 확장</a></li>
+      <li><a href="#s3">3단계 대규모</a></li>
+      <li><a href="#items">항목별 설계</a></li>
+      <li><a href="#overview">한눈에 보기</a></li>
+      <li><a href="#diff">책과 다르게 한 것</a></li>
+      <li><a href="#next">고도화 후보</a></li>
+      <li><a href="#quiz">퀴즈</a></li>
+      <li><a href="#decide">정할 것과 확인하지 못한 것</a></li>
+    </ol></nav>
+  </header>
+  <section id="req">
+    <h2>1. 요구사항: 기능 일곱 개를 항목 여섯 개로 나눠 설계한다</h2>
+    <p class="sub">책 12.1~12.3절을 줄였다. 전체 문장은 따로 정리한 요구사항 문서에 있다.</p>
+    <div class="table-wrap"><table class="wide" data-cardify>
+      <thead><tr><th>기능</th><th>책이 요구한 것</th><th>설계하는 곳</th></tr></thead>
+      <tbody>
+        <tr><td>사용자 등록과 인증</td><td>계정 만들기, 안전한 자격 증명 저장, 끊기지 않는 세션</td><td><a href="#i-user">7.6 사용자·그래프·ID</a></td></tr>
+        <tr><td>사진 업로드와 공유</td><td>여러 형식, 압축, 필터·캡션·태그, 확장 가능한 저장</td><td><a href="#i-upload">7.1 업로드·저장·전송</a></td></tr>
+        <tr><td>뉴스 피드</td><td>팔로우한 사람의 사진, 시간·선호·참여도 반영, 무한 스크롤</td><td><a href="#i-feed">7.2 뉴스 피드</a></td></tr>
+        <tr><td>사용자 상호 작용</td><td>좋아요, 댓글, 수 표시, @멘션</td><td><a href="#i-inter">7.3 상호 작용·알림</a></td></tr>
+        <tr><td>알림</td><td>새 팔로워·좋아요·댓글·DM 알림, 푸시와 앱 내, 유형별 설정</td><td><a href="#i-inter">7.3 상호 작용·알림</a></td></tr>
+        <tr><td>다이렉트 메시지</td><td>1:1과 그룹, 사진 전송, 이전 기록, 실시간 알림</td><td><a href="#i-dm">7.4 DM</a></td></tr>
+        <tr><td>검색과 탐색</td><td>사용자·사진·해시태그 검색, 인기 사진, 트렌드, 개인 맞춤 추천</td><td><a href="#i-search">7.5 검색·탐색</a></td></tr>
+      </tbody>
+    </table></div>
+    <div class="grid two">
+      <div class="card">
+        <h3>비기능 요구</h3>
+        <ul class="plain">
+          <li><b>확장성:</b> 수평 확장, 기능별로 따로 확장</li>
+          <li><b>성능:</b> 즉각적인 응답, 캐시, 사진 처리는 비동기</li>
+          <li><b>가용성:</b> 복제, 로드 밸런싱, 백업과 복구</li>
+          <li><b>신뢰성:</b> 데이터 무결성, 좋아요·댓글의 정확성, 일관성 모델 선택</li>
+          <li><b>사용성:</b> 검색, 필터, 추천</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>책이 정하지 않은 것</h3>
+        <ul class="plain">
+          <li>지연 시간과 가용성 목표값, 트래픽 피크 배수</li>
+          <li>피드를 여는 횟수. 전송량은 "팔로워가 새 사진을 한 번씩 본다"는 가정으로만 계산한다.</li>
+          <li>DM, 검색, 알림의 규모 숫자와 API</li>
+          <li>피드 API는 <code>offset</code>을 받는데 본문은 마지막 사진 ID로 다음 페이지를 찾는다.</li>
+          <li>DM은 그룹을 요구하지만 데이터 모델에는 받는 사람이 하나뿐이다.</li>
+          <li>알림 설정과 알림 목록을 담을 엔티티가 없다.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+  <section id="scale">
+    <h2>2. 규모: 가장 큰 숫자는 사진 바이트다</h2>
+    <p class="sub">책의 가정으로 다시 계산했다. 초당 요청 수보다 전송량과 저장량이 훨씬 먼저 설계를 정한다.</p>
+
+    <div class="table-wrap"><table class="wide" data-cardify>
+      <thead><tr><th>항목</th><th>식</th><th class="num">평균</th><th class="num">피크(5배)</th><th>기준</th></tr></thead>
+      <tbody>
+        <tr><td>사진 업로드</td><td>1,000만 명 × 2장 ÷ 86,400초</td><td class="num">231장/s</td><td class="num">1,157장/s</td><td>책은 230을 "초당 최대"로 적음</td></tr>
+        <tr><td>업로드 대역폭</td><td>2,000만 장 × 5MB</td><td class="num">9.26Gbps</td><td class="num">46.3Gbps</td><td>하루 100TB(책과 같음)</td></tr>
+        <tr><td>사진 노출</td><td>2,000만 장 × 팔로워 500명</td><td class="num">115,741/s</td><td class="num">578,704/s</td><td>책의 전송 가정(팔로워가 새 사진을 한 번씩 봄)</td></tr>
+        <tr><td>피드 페이지 요청</td><td>노출 ÷ 페이지당 10장</td><td class="num">11,574/s</td><td class="num">57,870/s</td><td>페이지당 10장은 가정</td></tr>
+        <tr><td>좋아요</td><td>업로드 × 100</td><td class="num">23,148/s</td><td class="num">115,741/s</td><td>책은 23,000</td></tr>
+        <tr><td>댓글</td><td>업로드 × 10</td><td class="num">2,315/s</td><td class="num">11,574/s</td><td>책은 2,300</td></tr>
+        <tr><td>전송(원본 5MB)</td><td>노출 × 5MB</td><td class="num">4.63Tbps</td><td class="num">23.15Tbps</td><td>하루 50PB(책)</td></tr>
+        <tr><td>전송(300KB 변환본)</td><td>노출 × 300KB</td><td class="num">0.28Tbps</td><td class="num">1.39Tbps</td><td>하루 3PB. 300KB는 가정</td></tr>
+        <tr><td>사진 저장</td><td>하루 100TB × 365일 × 5년</td><td class="num">100TB/일</td><td class="num">182.5PB</td><td>오른쪽 칸은 5년 누적, 사진 365억 장</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">피크 5배는 10·11장과 같은 가정이다. 흔히 쓰는 어림 기본값은 2배이고, 2배로 두면 피크 칸의 값이 모두 5분의 2가 된다.</p>
+
+    <div class="card callout">
+      <h3>책 계산에서 고칠 곳 여섯 개</h3>
+      <ul class="plain">
+        <li><b>사용자 데이터:</b> 1억 명 × 1MB는 100TB다. 책의 100GB는 1명당 1KB일 때 값이다.</li>
+        <li><b>사진 전송 식:</b> "1,000만 × 500 × 5MB"는 25PB다. 결과 50PB는 사진 2장을 곱한 값이라 식에서 ×2가 빠졌다.</li>
+        <li><b>전체 대역폭:</b> "업로드 100TB × 전송 50PB"는 더하기다. 약 50.1PB/일이다.</li>
+        <li><b>초당 최대 업로드:</b> 230장은 하루 평균이다. 피크는 따로 정해야 한다.</li>
+        <li><b>메타데이터 1KB/장:</b> 좋아요 100개(행당 약 24바이트)만 2.4KB, 댓글 10개(개당 약 200바이트)가 2KB다. 색인을 빼고도 4~5KB다.</li>
+        <li><b>원본 5MB 전송:</b> 피드에 원본을 그대로 보내는 가정이다. 기기에 맞춘 변환본을 보내면 전송량이 약 17분의 1이 된다.</li>
+      </ul>
+    </div>
+
+    <div class="card calc" data-scale style="margin-top:14px">
+      <h3>규모 계산기</h3>
+      <div class="presets">
+        <button type="button" data-p='{"dau":10,"ppd":2,"fol":500,"kb":300,"peak":5}'>1단계(DAU 10만)</button>
+        <button type="button" data-p='{"dau":100,"ppd":2,"fol":500,"kb":300,"peak":5}'>2단계(DAU 100만)</button>
+        <button type="button" data-p='{"dau":1000,"ppd":2,"fol":500,"kb":5000,"peak":5}'>3단계(책 그대로)</button>
+        <button type="button" data-p='{"dau":1000,"ppd":2,"fol":500,"kb":300,"peak":5}'>3단계 + 변환본 전송</button>
+      </div>
+      <label>DAU(만 명) <input type="range" min="10" max="2000" step="10" value="1000" data-s="dau"> <output data-o="dau">1000</output></label>
+      <label>1명당 사진/일 <input type="range" min="0.5" max="5" step="0.5" value="2" data-s="ppd"> <output data-o="ppd">2</output></label>
+      <label>평균 팔로워 <input type="range" min="50" max="1000" step="50" value="500" data-s="fol"> <output data-o="fol">500</output></label>
+      <label>피크 배수 <input type="range" min="1" max="10" step="1" value="5" data-s="peak"> <output data-o="peak">5</output></label>
+      <div class="row"><span>보내는 사진 크기</span><span class="seg" role="group" aria-label="보내는 사진 크기">
+        <button type="button" aria-pressed="true" data-kb="5000">원본 5MB</button>
+        <button type="button" aria-pressed="false" data-kb="1000">1MB</button>
+        <button type="button" aria-pressed="false" data-kb="300">300KB</button>
+        <button type="button" aria-pressed="false" data-kb="150">150KB</button>
+      </span></div>
+      <div class="calc-grid" aria-live="polite">
+        <div><span class="k">업로드 평균 / 피크</span><span class="v" data-r="up">231 / 1,157장/s</span></div>
+        <div><span class="k">노출 평균 / 피크</span><span class="v" data-r="imp">11.6만 / 57.9만/s</span></div>
+        <div><span class="k">피드 페이지 피크</span><span class="v" data-r="page">57,870/s</span></div>
+        <div><span class="k">좋아요 피크</span><span class="v" data-r="like">115,741/s</span></div>
+        <div><span class="k">전송 평균 / 피크</span><span class="v" data-r="tx">4.63Tbps / 23.15Tbps</span></div>
+        <div><span class="k">저장 하루 / 5년</span><span class="v" data-r="st">100TB / 182.5PB</span></div>
+      </div>
+      <p class="calc-out">책의 가정 그대로다. 전송이 평균 4.63Tbps로 가장 무겁다.</p>
+      <p class="note">1·2단계 프리셋은 설계대로 300KB 변환본을 보낸다고 두었다.</p>
+      <details><summary>계산식</summary>
+        <p class="note"><code>업로드/s = DAU × 사진 ÷ 86,400</code>, <code>노출/s = 업로드/s × 팔로워</code>, <code>피드 페이지/s = 노출/s ÷ 10</code>, <code>좋아요/s = 업로드/s × 100</code>, <code>전송 = 노출/s × 보내는 크기 × 8비트</code>, <code>저장/일 = DAU × 사진 × 5MB</code>(원본만, 변환본 제외). 피크는 평균 × 피크 배수다. 예시 모델이다.</p>
+      </details>
+    </div>
+  </section>
+  <section id="journey">
+    <h2>3. 사진 한 장의 여정: 올리는 일은 한 번, 보이는 일은 500번이다</h2>
+    <p class="sub">팔로워 500명인 사람이 사진 한 장을 올릴 때 일어나는 일을 여덟 단계로 나눴다. 버튼으로 한 단계씩 볼 수 있다.</p>
+    <figure class="fig" data-steps>
+      <div class="scroll-x">
+      <svg viewBox="0 0 900 410" width="900" height="410" role="img" aria-labelledby="j-t j-d">
+        <title id="j-t">사진 한 장이 올라가서 팔로워에게 보이기까지</title>
+        <desc id="j-d">앱이 업로드 URL을 받아 원본을 객체 저장소에 직접 올리고, 변환 워커가 크기별 사본을 만들고, 팔로워 피드에 ID가 들어가고, 팔로워는 CDN에서 사진을 받고, 좋아요가 알림으로 돌아온다.</desc>
+        <defs><marker id="j-h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker></defs>
+        <g data-step="1">
+          <rect class="bx ext" x="20" y="40" width="170" height="52" rx="8"/><text class="t" x="105" y="62" text-anchor="middle">올린 사람 앱</text><text class="s" x="105" y="80" text-anchor="middle">사진 1장, 5MB</text>
+          <rect class="bx key" x="250" y="40" width="170" height="52" rx="8"/><text class="t" x="335" y="62" text-anchor="middle">API 서버</text><text class="s" x="335" y="80" text-anchor="middle">메타데이터 "대기"</text>
+          <path class="ln" d="M190,66 H246" marker-end="url(#j-h)"/><text class="lb" x="218" y="58" text-anchor="middle">URL 요청</text>
+        </g>
+        <g data-step="2">
+          <rect class="bx" x="480" y="40" width="170" height="52" rx="8"/><text class="t" x="565" y="62" text-anchor="middle">객체 저장소</text><text class="s" x="565" y="80" text-anchor="middle">원본과 사본</text>
+          <path class="ln hot" d="M105,40 V16 H565 V36" marker-end="url(#j-h)"/><text class="lb" x="335" y="12" text-anchor="middle">원본을 직접 올림(API를 거치지 않음)</text>
+        </g>
+        <g data-step="3">
+          <rect class="bx" x="250" y="170" width="170" height="52" rx="8"/><text class="t" x="335" y="192" text-anchor="middle">작업 큐</text><text class="s" x="335" y="210" text-anchor="middle">사진 ID 하나</text>
+          <path class="ln async" d="M335,92 V166" marker-end="url(#j-h)"/><text class="lb" x="343" y="134">변환 작업 넣기</text>
+        </g>
+        <g data-step="4">
+          <rect class="bx" x="480" y="170" width="170" height="52" rx="8"/><text class="t" x="565" y="192" text-anchor="middle">변환 워커</text><text class="s" x="565" y="210" text-anchor="middle">크기별 사본 몇 개</text>
+          <path class="ln async" d="M420,196 H476" marker-end="url(#j-h)"/>
+          <path class="ln" d="M565,170 V96" marker-end="url(#j-h)"/><text class="lb" x="573" y="134">사본 저장</text>
+        </g>
+        <g data-step="5">
+          <rect class="bx key" x="250" y="300" width="170" height="52" rx="8"/><text class="t" x="335" y="322" text-anchor="middle">피드 캐시</text><text class="s" x="335" y="340" text-anchor="middle">팔로워 500명분</text>
+          <path class="ln async hot" d="M565,222 V262 H335 V296" marker-end="url(#j-h)"/><text class="lb" x="450" y="254" text-anchor="middle">500명 피드에 ID 넣기</text>
+        </g>
+        <g data-step="6">
+          <rect class="bx" x="710" y="40" width="170" height="52" rx="8"/><text class="t" x="795" y="62" text-anchor="middle">CDN</text><text class="s" x="795" y="80" text-anchor="middle">사용자 가까운 곳</text>
+          <rect class="bx ext" x="710" y="300" width="170" height="52" rx="8"/><text class="t" x="795" y="322" text-anchor="middle">팔로워 앱</text><text class="s" x="795" y="340" text-anchor="middle">500명 중 한 명</text>
+          <path class="ln" d="M650,66 H706" marker-end="url(#j-h)"/><text class="lb" x="678" y="58" text-anchor="middle">없을 때만</text>
+          <path class="ln hot" d="M795,92 V296" marker-end="url(#j-h)"/><text class="lb" x="803" y="200">사진 바이트</text>
+          <path class="ln" d="M710,326 H424" marker-end="url(#j-h)"/><text class="lb" x="566" y="318" text-anchor="middle">피드 열기(ID 목록)</text>
+        </g>
+        <g data-step="7">
+          <rect class="bx" x="20" y="300" width="170" height="52" rx="8"/><text class="t" x="105" y="322" text-anchor="middle">좋아요·알림</text><text class="s" x="105" y="340" text-anchor="middle">카운터와 이벤트</text>
+          <path class="ln" d="M795,352 V384 H105 V356" marker-end="url(#j-h)"/><text class="lb" x="450" y="400" text-anchor="middle">좋아요 누르기</text>
+        </g>
+        <g data-step="8">
+          <path class="ln async" d="M105,300 V96" marker-end="url(#j-h)"/><text class="lb" x="113" y="200">알림 푸시</text>
+        </g>
+      </svg>
+      </div>
+      <div class="steps-bar"><button type="button" data-prev aria-label="이전 단계">◀</button><input type="range" min="1" max="8" value="8" aria-label="단계"><button type="button" data-next aria-label="다음 단계">▶</button><span class="steps-cap" aria-live="polite"></span></div>
+      <ol hidden class="caps">
+        <li>1. 앱이 API 서버에 업로드 URL을 달라고 한다. 서버는 사진 ID를 만들고 메타데이터를 "대기" 상태로 적는다.</li>
+        <li>2. 앱이 원본 5MB를 객체 저장소에 직접 올린다. 3단계 피크면 초당 1,157장, 46Gbps가 API 서버를 거치지 않는다.</li>
+        <li>3. 올리기가 끝나면 변환 작업을 큐에 넣는다. 사용자는 변환을 기다리지 않는다.</li>
+        <li>4. 변환 워커가 기기 크기별 사본을 만들어 저장한다. 다 되면 메타데이터를 "완료"로 바꾼다.</li>
+        <li>5. 팔로워 500명의 피드 캐시에 사진 ID를 넣는다. 사진 한 장이 쓰기 500번이 된다. 3단계 평균 초당 11.6만 번이다.</li>
+        <li>6. 팔로워가 피드를 열면 ID 목록을 받고, 사진 바이트는 CDN에서 받는다. 전송량은 여기서 정해진다.</li>
+        <li>7. 팔로워가 좋아요를 누르면 카운터가 오르고 알림 이벤트가 생긴다. 사진 한 장에 평균 100번이다.</li>
+        <li>8. 알림을 묶어서 올린 사람에게 푸시로 보낸다. 100번을 100개 푸시로 보내지 않는다.</li>
+      </ol>
+      <figcaption>올리기는 API 서버를 비켜 가고, 보이기는 피드 캐시와 CDN이 맡는다. 굵은 선이 바이트나 쓰기가 가장 많이 흐르는 길이고, 점선은 기다리지 않는 비동기 처리다.</figcaption>
+    </figure>
+    <div class="legend"><span><i class="sw key"></i>요청이 몰리는 곳</span><span><i class="sw" style="border-style:dashed"></i>사용자 기기</span><span><i class="ln-s"></i>바로 처리</span><span><i class="ln-d"></i>비동기 처리</span></div>
+  </section>
+  <section id="s1">
+    <h2>4. 1단계 최소(DAU 10만): 모놀리스 하나와 PostgreSQL 한 대로 시작한다</h2>
+    <p class="sub">피크는 업로드 11.6장/s, 피드 579쪽/s, 좋아요 1,157/s, DM 연결 1만이다. 사진 바이트만 처음부터 API 서버 밖으로 뺀다.</p>
+    <figure class="fig">
+      <div class="scroll-x">
+          <svg viewBox="0 -16 900 392" width="900" height="392" role="img" aria-labelledby="s1-t s1-d">
+          <title id="s1-t">1단계 구성: 모놀리스 하나와 PostgreSQL 한 대</title>
+          <desc id="s1-d">앱은 원본을 객체 저장소에 직접 올리고 사진은 CDN에서 받는다. API와 DM 웹소켓은 로드 밸런서를 거쳐 모놀리스 앱 서버 2대가 받고, PostgreSQL 한 대와 Redis 한 쌍을 쓴다. 워커가 변환과 알림을 처리한다.</desc>
+          <defs><marker id="s1-h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker></defs>
+          <rect class="bx ext" x="20" y="150" width="130" height="64" rx="8"/>
+          <text class="t" x="85" y="176" text-anchor="middle">앱</text>
+          <text class="s" x="85" y="196" text-anchor="middle">DAU 10만</text>
+          <rect class="bx" x="170" y="24" width="180" height="64" rx="8"/>
+          <text class="t" x="260" y="50" text-anchor="middle">CDN</text>
+          <text class="s" x="260" y="70" text-anchor="middle">송출 피크 13.9Gbps</text>
+          <rect class="bx" x="170" y="150" width="180" height="64" rx="8"/>
+          <text class="t" x="260" y="176" text-anchor="middle">로드 밸런서</text>
+          <text class="s" x="260" y="196" text-anchor="middle">TLS, IP 속도 제한</text>
+          <rect class="bx ext" x="170" y="290" width="180" height="64" rx="8"/>
+          <text class="t" x="260" y="316" text-anchor="middle">APNs·FCM</text>
+          <text class="s" x="260" y="336" text-anchor="middle">푸시 피크 162/s</text>
+          <rect class="bx key" x="390" y="120" width="200" height="110" rx="8"/>
+          <text class="t" x="402" y="142">모듈러 모놀리스</text>
+          <text class="s" x="402" y="164">앱 서버 2대</text>
+          <text class="s" x="402" y="182">REST와 DM 웹소켓</text>
+          <text class="s" x="402" y="200">피드는 읽을 때 모으기</text>
+          <text class="s" x="402" y="218">서버 세션, argon2id</text>
+          <rect class="bx" x="390" y="262" width="200" height="110" rx="8"/>
+          <text class="t" x="402" y="284">워커(같은 코드)</text>
+          <text class="s" x="402" y="306">변환본 4종(3.5코어)</text>
+          <text class="s" x="402" y="324">알림 묶기와 푸시</text>
+          <text class="s" x="402" y="342">cron: 트렌드, 인기, 청소</text>
+          <text class="s" x="402" y="360"></text>
+          <rect class="bx" x="670" y="24" width="220" height="64" rx="8"/>
+          <text class="t" x="780" y="50" text-anchor="middle">객체 저장소</text>
+          <text class="s" x="780" y="70" text-anchor="middle">원본과 변환본, 5년 1.8PB</text>
+          <rect class="bx" x="670" y="120" width="220" height="110" rx="8"/>
+          <text class="t" x="682" y="142">PostgreSQL 주 + 대기</text>
+          <text class="s" x="682" y="164">모든 표 한 대, PgBouncer</text>
+          <text class="s" x="682" y="182">64비트 시간순 ID</text>
+          <text class="s" x="682" y="200">접두사 검색 인덱스</text>
+          <text class="s" x="682" y="218">DM은 LISTEN/NOTIFY</text>
+          <rect class="bx" x="670" y="262" width="220" height="110" rx="8"/>
+          <text class="t" x="682" y="284">Redis 한 쌍</text>
+          <text class="s" x="682" y="306">세션, 속도 제한</text>
+          <text class="s" x="682" y="324">작업 큐</text>
+          <text class="s" x="682" y="342">트렌드·인기 목록</text>
+          <text class="s" x="682" y="360"></text>
+          <path class="ln hot" d="M60,150 V6 H780 V20" marker-end="url(#s1-h)"/>
+          <text class="lb" x="420" y="0" text-anchor="middle">원본 직접 업로드</text>
+          <path class="ln hot" d="M120,150 V56 H166" marker-end="url(#s1-h)"/>
+          <text class="lb" x="114" y="110" text-anchor="end">사진 받기</text>
+          <path class="ln" d="M150,182 H166" marker-end="url(#s1-h)"/>
+          <path class="ln" d="M350,56 H666" marker-end="url(#s1-h)"/>
+          <text class="lb" x="510" y="48" text-anchor="middle">없을 때만</text>
+          <path class="ln" d="M350,182 H386" marker-end="url(#s1-h)"/>
+          <path class="ln" d="M590,160 H666" marker-end="url(#s1-h)"/>
+          <text class="lb" x="628" y="152" text-anchor="middle">읽기·쓰기</text>
+          <path class="ln async" d="M490,230 V258" marker-end="url(#s1-h)"/>
+          <text class="lb" x="498" y="250" text-anchor="start">작업·이벤트</text>
+          <path class="ln async" d="M590,330 H666" marker-end="url(#s1-h)"/>
+          <text class="lb" x="628" y="322" text-anchor="middle">쓰기</text>
+          <path class="ln" d="M590,212 H630 V296 H666" marker-end="url(#s1-h)"/>
+          <text class="lb" x="624" y="262" text-anchor="end">캐시</text>
+          <path class="ln async" d="M390,322 H354" marker-end="url(#s1-h)"/>
+          <text class="lb" x="372" y="314" text-anchor="middle">푸시</text>
+          </svg>
+      </div>
+      <figcaption>굵은 선 두 개(올리기, 받기)가 바이트가 가장 많이 흐르는 길이다. 둘 다 앱 서버를 거치지 않는다. 나머지 요청은 모두 모놀리스 하나가 받는다.</figcaption>
+    </figure>
+    <div class="legend"><span><i class="sw key"></i>요청이 몰리는 곳</span><span><i class="sw new"></i>이 단계에서 새로 생김</span><span>＋ 새로 생긴 항목</span><span><i class="ln-s"></i>바로 처리</span><span><i class="ln-d"></i>비동기</span></div>
+
+    <div class="table-wrap"><table class="wide" data-cardify>
+      <thead><tr><th>구성 요소</th><th>하는 일</th><th>크기 근거</th></tr></thead>
+      <tbody>
+        <tr><td>로드 밸런서</td><td>TLS 종료, IP 속도 제한, 웹소켓 허용</td><td>요청 피크 약 2,000/s</td></tr>
+        <tr><td>앱 서버 2대(모듈러 모놀리스)</td><td>모든 API, DM 웹소켓, 읽을 때 모으는 피드</td><td>연결 1만은 서버당 5천 × 50KB = 250MB</td></tr>
+        <tr><td>워커(같은 코드, 다른 프로세스)</td><td>변환본 4종, 알림 묶기와 푸시, 5분 cron(트렌드·인기), 고아 객체 청소</td><td>변환 피크 3.5코어(한 장 0.3 CPU초 가정)</td></tr>
+        <tr><td>PostgreSQL 주 + 대기, PgBouncer</td><td>모든 표. 64비트 시간순 ID, 접두사 검색, DM 서버 간 알림(LISTEN/NOTIFY)</td><td>쓰기 피크 합 1,331/s, 그중 87%가 좋아요</td></tr>
+        <tr><td>Redis 한 쌍</td><td>세션, 속도 제한, 작업 큐, 트렌드·인기 목록</td><td>세션 조회 피크 2,000/s</td></tr>
+        <tr><td>객체 저장소와 CDN</td><td>원본과 변환본 저장, 사진 송출</td><td>5년 원본 1.83PB, 송출 피크 13.9Gbps</td></tr>
+        <tr><td>APNs·FCM 직접 호출</td><td>푸시</td><td>묶은 뒤 피크 162/s</td></tr>
+      </tbody>
+    </table></div>
+    <div class="card callout"><h3>2단계로 넘어가는 신호</h3>
+      <ul class="plain">
+        <li>좋아요 쓰기 피크 1,157/s는 PostgreSQL 한 대 어림(1,000 QPS)에 이미 닿아 있다. 이 어림은 보수적이라(인스타그램 2012년 PG는 초당 수만 요청) 한 대로 시작하고, 쓰기 p99가 50ms를 넘을 때 나눈다.</li>
+        <li>피드 쿼리 피크가 1,000/s에 다가간다. 2단계 숫자로는 5,787/s라 읽을 때 모으기가 피크 인덱스 탐색 289만 회/s가 된다.</li>
+        <li>자동 완성 피크가 500/s를 넘거나, DM 연결이 서버당 2만을 넘거나, 배포 때마다 연결 1만이 한꺼번에 끊긴다.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="s2">
+    <h2>5. 2단계 확장(DAU 100만): 자원 단위가 다른 것부터 떼어 낸다</h2>
+    <p class="sub">피크는 업로드 116장/s, 피드 5,787쪽/s, 좋아요 11,574/s, DM 연결 10만이다. 서비스는 팀 수가 아니라 연결 수, CPU, 대역폭처럼 키우는 단위가 다른 것부터 나눈다.</p>
+    <figure class="fig">
+      <div class="scroll-x">
+          <svg viewBox="0 -16 900 392" width="900" height="392" role="img" aria-labelledby="s2-t s2-d">
+          <title id="s2-t">2단계 구성: 게이트웨이, 떼어 낸 서비스 넷, 기능별 DB, 카프카</title>
+          <desc id="s2-d">게이트웨이가 JWT를 검증하고 DM 연결은 게이트웨이 3대가 받는다. 모놀리스 옆에 업로드, DM, 검색 서비스를 떼어 내고, 카프카와 작업 큐가 비동기 일을 나눈다. DB는 기능별로 나누고 상호 작용만 샤딩한다. 피드 목록과 사진 카드 캐시를 둔다.</desc>
+          <defs><marker id="s2-h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker></defs>
+          <rect class="bx ext" x="20" y="150" width="130" height="64" rx="8"/>
+          <text class="t" x="85" y="176" text-anchor="middle">앱</text>
+          <text class="s" x="85" y="196" text-anchor="middle">DAU 100만</text>
+          <rect class="bx" x="170" y="24" width="180" height="64" rx="8"/>
+          <text class="t" x="260" y="50" text-anchor="middle">CDN + 오리진 쉴드</text>
+          <text class="s" x="260" y="70" text-anchor="middle">송출 피크 139Gbps</text>
+          <rect class="bx new" x="170" y="150" width="180" height="64" rx="8"/>
+          <text class="t" x="260" y="176" text-anchor="middle">API 게이트웨이</text>
+          <text class="s" x="260" y="196" text-anchor="middle">JWT, DM 게이트웨이 3대</text>
+          <text class="newtag" x="340" y="166" text-anchor="end">새로</text>
+          <rect class="bx ext" x="170" y="290" width="180" height="64" rx="8"/>
+          <text class="t" x="260" y="316" text-anchor="middle">APNs·FCM</text>
+          <text class="s" x="260" y="336" text-anchor="middle">푸시 피크 1,620/s</text>
+          <rect class="bx key" x="390" y="120" width="200" height="110" rx="8"/>
+          <text class="t" x="402" y="142">서비스</text>
+          <text class="s" x="402" y="164">모놀리스: 사용자·그래프·피드</text>
+          <text class="s" x="402" y="182">＋ 업로드·변환 서비스</text>
+          <text class="s" x="402" y="200">＋ DM 서비스</text>
+          <text class="s" x="402" y="218">＋ 검색 API</text>
+          <rect class="bx" x="390" y="262" width="200" height="110" rx="8"/>
+          <text class="t" x="402" y="284">비동기</text>
+          <text class="s" x="402" y="306">＋ 카프카 3대(이벤트)</text>
+          <text class="s" x="402" y="324">작업 큐(변환·팬아웃)</text>
+          <text class="s" x="402" y="342">＋ 알림 서비스</text>
+          <text class="s" x="402" y="360">＋ 인덱서, 트렌드 소비자</text>
+          <rect class="bx" x="670" y="24" width="220" height="64" rx="8"/>
+          <text class="t" x="780" y="50" text-anchor="middle">객체 저장소</text>
+          <text class="s" x="780" y="70" text-anchor="middle">＋ 90일 뒤 원본은 저빈도</text>
+          <rect class="bx" x="670" y="120" width="220" height="110" rx="8"/>
+          <text class="t" x="682" y="142">DB 기능별 분리</text>
+          <text class="s" x="682" y="164">사용자·그래프 DB</text>
+          <text class="s" x="682" y="182">＋ 사진·댓글 DB</text>
+          <text class="s" x="682" y="200">＋ 상호 작용 논리 16샤드</text>
+          <text class="s" x="682" y="218">＋ 읽기 복제본, OpenSearch</text>
+          <rect class="bx new" x="670" y="262" width="220" height="110" rx="8"/>
+          <text class="t" x="682" y="284">캐시</text>
+          <text class="s" x="682" y="306">＋ 피드 목록(문턱 1만) 5.2GB</text>
+          <text class="s" x="682" y="324">＋ 사진 카드·수 캐시(리스)</text>
+          <text class="s" x="682" y="342">＋ 접속 위치(DM)</text>
+          <text class="s" x="682" y="360">＋ 트렌드 5분 버킷</text>
+          <text class="newtag" x="880" y="278" text-anchor="end">새로</text>
+          <path class="ln hot" d="M60,150 V6 H780 V20" marker-end="url(#s2-h)"/>
+          <text class="lb" x="420" y="0" text-anchor="middle">원본 직접 업로드</text>
+          <path class="ln hot" d="M120,150 V56 H166" marker-end="url(#s2-h)"/>
+          <text class="lb" x="114" y="110" text-anchor="end">사진 받기</text>
+          <path class="ln" d="M150,182 H166" marker-end="url(#s2-h)"/>
+          <path class="ln" d="M350,56 H666" marker-end="url(#s2-h)"/>
+          <text class="lb" x="510" y="48" text-anchor="middle">없을 때만</text>
+          <path class="ln" d="M350,182 H386" marker-end="url(#s2-h)"/>
+          <path class="ln" d="M590,160 H666" marker-end="url(#s2-h)"/>
+          <text class="lb" x="628" y="152" text-anchor="middle">읽기·쓰기</text>
+          <path class="ln async" d="M490,230 V258" marker-end="url(#s2-h)"/>
+          <text class="lb" x="498" y="250" text-anchor="start">작업·이벤트</text>
+          <path class="ln async" d="M590,330 H666" marker-end="url(#s2-h)"/>
+          <text class="lb" x="628" y="322" text-anchor="middle">쓰기</text>
+          <path class="ln" d="M590,212 H630 V296 H666" marker-end="url(#s2-h)"/>
+          <text class="lb" x="624" y="262" text-anchor="end">캐시</text>
+          <path class="ln async" d="M390,322 H354" marker-end="url(#s2-h)"/>
+          <text class="lb" x="372" y="314" text-anchor="middle">푸시</text>
+          </svg>
+      </div>
+      <figcaption>모놀리스는 사용자, 그래프, 피드 읽기를 계속 맡는다. 업로드(대역폭), DM(연결 수), 알림(외부 지연), 검색(색인)만 떼어 냈다. 상호 작용은 서비스는 그대로 두고 저장소만 샤딩했다.</figcaption>
+    </figure>
+    <div class="table-wrap"><table class="wide" data-cardify>
+      <thead><tr><th>바뀐 것</th><th>대안</th><th>이유</th></tr></thead>
+      <tbody>
+        <tr><td><b class="pick">API 게이트웨이와 JWT</b></td><td>Redis 세션 유지</td><td>서비스가 늘면 세션 저장소가 모든 요청의 단일 장애점이 된다. 검증은 2만/s × 41.8µs = 0.8코어다.</td></tr>
+        <tr><td><b class="pick">작업 큐와 카프카를 함께</b></td><td>책처럼 카프카 하나, 또는 작업 큐 하나</td><td>변환과 팬아웃은 소비자가 하나인 작업이라 작업 큐에 둔다. 좋아요·사진·DM 이벤트는 알림, 검색 색인, 수 캐시, 분석이 함께 읽고 되감을 일이 있어 카프카에 둔다.</td></tr>
+        <tr><td><b class="pick">DB 기능별 분리와 읽기 복제본</b></td><td>바로 샤딩</td><td>그래프 DB 쓰기 피크 347행/s는 주 한 대에 들어간다. 병목은 읽기다. 상호 작용만 쓰기 11,574/s라 사진 ID로 샤딩한다(논리 16, 물리 4).</td></tr>
+        <tr><td><b class="pick">피드 섞기와 Redis 피드 목록</b></td><td>읽을 때 모으기 유지</td><td>모으기를 유지하면 인덱스 탐색이 피크 289만 회/s다. 활성 사용자만 500개 정수 목록이면 5.2GB다.</td></tr>
+        <tr><td><b class="pick">사진 카드·수 캐시와 memcache 리스</b></td><td>DB 복제본만</td><td>피드의 수 읽기 피크 57,870/s는 DB로 58대분이다.</td></tr>
+        <tr><td><b class="pick">OpenSearch 3노드, nori</b></td><td>PostgreSQL에 캐시</td><td>자동 완성 피크 1,447/s가 DB 한도를 넘고, 한국어 조사 처리가 필요하다.</td></tr>
+        <tr><td><b class="pick">DM 게이트웨이 3대</b></td><td>앱 서버에 계속 섞음</td><td>API 배포마다 연결 10만이 끊기지 않게 한다.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="card callout"><h3>3단계로 넘어가는 신호</h3>
+      <ul class="plain">
+        <li>피드 밀어 넣기 피크가 Redis 한 노드(약 10만 ops/s)에 다가간다. 3단계 숫자로는 578,704/s다.</li>
+        <li>가장 뜨거운 사진의 좋아요가 300/s를 넘어 수 행의 잠금 대기가 보이거나, 상호 작용 샤드 하나가 쓰기 5,000/s 또는 10TB를 넘는다.</li>
+        <li>그래프 DB 쓰기가 1,000행/s를 넘거나 팔로우 표가 2TB를 넘는다. DM 메시지 트랜잭션이 700/s를 넘거나 게이트웨이가 6대를 넘는다.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="s3">
+    <h2>6. 3단계 대규모(DAU 1,000만, 피크 5배): 커지는 데이터만 샤딩하고, 수는 모아서 쓴다</h2>
+    <p class="sub">피크는 업로드 1,157장/s, 노출 578,704/s, 좋아요 115,741/s, DM 연결 100만이다. 사용자 표(100GB)는 그대로 두고, 그래프·사진 메타·상호 작용·DM만 각자 샤딩한다.</p>
+    <figure class="fig">
+      <div class="scroll-x">
+          <svg viewBox="0 -16 900 392" width="900" height="392" role="img" aria-labelledby="s3-t s3-d">
+          <title id="s3-t">3단계 구성: 서비스 여덟, 샤딩 저장소, 카프카 중심 이벤트</title>
+          <desc id="s3-d">멀티 CDN과 지역 쉴드가 송출을 받고, DM 게이트웨이 24대가 연결 100만을 받는다. 서비스는 여덟으로 나뉘고, 그래프와 사진 메타, 상호 작용, DM이 각자 샤딩된다. 이벤트는 CDC로 카프카에 들어가 팬아웃, 카운터, 알림, 트렌드가 소비한다.</desc>
+          <defs><marker id="s3-h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker></defs>
+          <rect class="bx ext" x="20" y="150" width="130" height="64" rx="8"/>
+          <text class="t" x="85" y="176" text-anchor="middle">앱</text>
+          <text class="s" x="85" y="196" text-anchor="middle">DAU 1,000만, 피크 5배</text>
+          <rect class="bx new" x="170" y="24" width="180" height="64" rx="8"/>
+          <text class="t" x="260" y="50" text-anchor="middle">멀티 CDN + 지역 쉴드</text>
+          <text class="s" x="260" y="70" text-anchor="middle">송출 피크 1.39Tbps</text>
+          <text class="newtag" x="340" y="40" text-anchor="end">새로</text>
+          <rect class="bx" x="170" y="150" width="180" height="64" rx="8"/>
+          <text class="t" x="260" y="176" text-anchor="middle">게이트웨이</text>
+          <text class="s" x="260" y="196" text-anchor="middle">DM 게이트웨이 24대</text>
+          <rect class="bx ext" x="170" y="290" width="180" height="64" rx="8"/>
+          <text class="t" x="260" y="316" text-anchor="middle">APNs·FCM</text>
+          <text class="s" x="260" y="336" text-anchor="middle">푸시 피크 16,204/s</text>
+          <rect class="bx key" x="390" y="120" width="200" height="110" rx="8"/>
+          <text class="t" x="402" y="142">서비스 여덟</text>
+          <text class="s" x="402" y="164">사용자·인증, 그래프, 피드</text>
+          <text class="s" x="402" y="182">상호 작용, DM, 업로드</text>
+          <text class="s" x="402" y="200">검색·탐색, 알림</text>
+          <text class="s" x="402" y="218">＋ 순위, 본문 붙이기</text>
+          <rect class="bx" x="390" y="262" width="200" height="110" rx="8"/>
+          <text class="t" x="402" y="284">이벤트</text>
+          <text class="s" x="402" y="306">＋ CDC에서 카프카로</text>
+          <text class="s" x="402" y="324">팬아웃 워커(문턱 10만)</text>
+          <text class="s" x="402" y="342">＋ 카운터·알림 집계기</text>
+          <text class="s" x="402" y="360">＋ Flink 트렌드</text>
+          <rect class="bx new" x="670" y="24" width="220" height="64" rx="8"/>
+          <text class="t" x="780" y="50" text-anchor="middle">객체 저장소</text>
+          <text class="s" x="780" y="70" text-anchor="middle">＋ 핫 90일 3벌, 웜 EC 2.1배</text>
+          <text class="newtag" x="880" y="40" text-anchor="end">새로</text>
+          <rect class="bx new" x="670" y="120" width="220" height="110" rx="8"/>
+          <text class="t" x="682" y="142">샤딩 저장소</text>
+          <text class="s" x="682" y="164">＋ 그래프·사진 메타 8,192샤드</text>
+          <text class="s" x="682" y="182">＋ 상호 작용 256샤드</text>
+          <text class="s" x="682" y="200">＋ DM 대화 ID 샤딩</text>
+          <text class="s" x="682" y="218">＋ 카산드라: 태그·알림 함</text>
+          <text class="newtag" x="880" y="136" text-anchor="end">새로</text>
+          <rect class="bx" x="670" y="262" width="220" height="110" rx="8"/>
+          <text class="t" x="682" y="284">캐시와 색인</text>
+          <text class="s" x="682" y="306">＋ Redis Cluster 주 8(피드)</text>
+          <text class="s" x="682" y="324">사진 카드 60GB × 2</text>
+          <text class="s" x="682" y="342">＋ DM 동기화 로그(1주)</text>
+          <text class="s" x="682" y="360">＋ 대상별 검색 색인</text>
+          <path class="ln hot" d="M60,150 V6 H780 V20" marker-end="url(#s3-h)"/>
+          <text class="lb" x="420" y="0" text-anchor="middle">원본 직접 업로드</text>
+          <path class="ln hot" d="M120,150 V56 H166" marker-end="url(#s3-h)"/>
+          <text class="lb" x="114" y="110" text-anchor="end">사진 받기</text>
+          <path class="ln" d="M150,182 H166" marker-end="url(#s3-h)"/>
+          <path class="ln" d="M350,56 H666" marker-end="url(#s3-h)"/>
+          <text class="lb" x="510" y="48" text-anchor="middle">없을 때만</text>
+          <path class="ln" d="M350,182 H386" marker-end="url(#s3-h)"/>
+          <path class="ln" d="M590,160 H666" marker-end="url(#s3-h)"/>
+          <text class="lb" x="628" y="152" text-anchor="middle">읽기·쓰기</text>
+          <path class="ln async" d="M490,230 V258" marker-end="url(#s3-h)"/>
+          <text class="lb" x="498" y="250" text-anchor="start">작업·이벤트</text>
+          <path class="ln async" d="M590,330 H666" marker-end="url(#s3-h)"/>
+          <text class="lb" x="628" y="322" text-anchor="middle">쓰기</text>
+          <path class="ln" d="M590,212 H630 V296 H666" marker-end="url(#s3-h)"/>
+          <text class="lb" x="624" y="262" text-anchor="end">캐시</text>
+          <path class="ln async" d="M390,322 H354" marker-end="url(#s3-h)"/>
+          <text class="lb" x="372" y="314" text-anchor="middle">푸시</text>
+          </svg>
+      </div>
+      <figcaption>쓰기는 각 샤드에 한 번만 하고, 피드 목록, 수, 알림, 검색 색인, 트렌드는 모두 카프카 이벤트에서 다시 만든다. 그래서 읽기 모양이 늘어도 쓰는 쪽은 바뀌지 않는다.</figcaption>
+    </figure>
+    <h3>피크 5배를 견디는 크기</h3>
+    <div class="table-wrap"><table class="wide" data-cardify>
+      <thead><tr><th>구성 요소</th><th class="num">피크 부하</th><th>크기</th><th>근거</th></tr></thead>
+      <tbody>
+        <tr><td>변환 워커</td><td class="num">1,157장/s</td><td>16코어 37대(평균 8대)</td><td>0.3 CPU초 가정, 사용률 60%</td></tr>
+        <tr><td>CDN과 객체 저장소</td><td class="num">1.39Tbps</td><td>저장소 GET 57,870/s</td><td>300KB 변환본, CDN 적중 90% 가정</td></tr>
+        <tr><td>피드 목록(Redis Cluster)</td><td class="num">116만 명령/s</td><td>주 8샤드, 51.8GB</td><td>샤드당 20만 명령 가정</td></tr>
+        <tr><td>사진 카드 캐시</td><td class="num">231만 키/s</td><td>60GB × 2벌</td><td>한 쪽 10장 × 4키</td></tr>
+        <tr><td>상호 작용 DB</td><td class="num">115,741/s</td><td>논리 256샤드, 5년 365TB</td><td>행 100B 가정, 수는 1초 합산</td></tr>
+        <tr><td>그래프·사진 메타 DB</td><td class="num">쓰기 5.8k/s</td><td>물리 주 10대</td><td>19.3TB ÷ 2TB</td></tr>
+        <tr><td>DM 게이트웨이</td><td class="num">연결 100만</td><td>24대(3영역 × 8)</td><td>서버당 5만, 한 영역을 잃어도 160만</td></tr>
+        <tr><td>DM 메시지 샤드</td><td class="num">5,787건/s</td><td>1년 21.9TB에서 시작</td><td>대화 ID 해시</td></tr>
+        <tr><td>검색 게시물 색인</td><td class="num">자동 완성 14,468/s</td><td>11샤드 × 3벌, 1.62TB</td><td>최근 90일만, 캐시 적중 80% 가정</td></tr>
+        <tr><td>피드 순위</td><td class="num">세션 5,787/s</td><td>29 + 29코어</td><td>후보당 10µs, 100µs 가정</td></tr>
+        <tr><td>게이트웨이 JWT 검증</td><td class="num">199,073/s</td><td>8.3코어</td><td>ES256 41.8µs(노트북 측정)</td></tr>
+        <tr><td>푸시</td><td class="num">16,204/s</td><td>FCM 할당량의 0.81배</td><td>묶기 87.5% 가정</td></tr>
+        <tr><td>사진 원시 저장(5년)</td><td class="num">하루 100TB</td><td>425.8PB</td><td>핫 90일 3벌, 웜 EC 2.1배</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">여러 지역에서 쓰기를 받는 구성은 이 단계에 넣지 않았다. 업로드 입구와 CDN만 지역별로 두고, 쓰기는 한 지역(주 DB가 있는 곳)으로 간다. 지역 간 쓰기는 고도화 후보다.</p>
+  </section>
+  <section id="items">
+    <h2>7. 항목별 설계: 같은 단계라도 항목마다 먼저 터지는 곳이 다르다</h2>
+    <p class="sub">항목마다 단계별 요약, 그림 하나, "고른 것, 대안, 고른 이유" 표, 고장 대비, 실제 자료를 둔다. 숫자에 붙은 "가정"은 책에 없어 세운 값이다.</p>
+    <div class="table-wrap"><table class="wide" data-cardify>
+      <thead><tr><th>항목</th><th>다룬 설계 주제</th><th>3단계에서 먼저 터지는 곳</th></tr></thead>
+      <tbody>
+        <tr><td><a href="#i-upload">7.1 업로드·저장·전송</a></td><td>객체 저장소, CDN, 작업 큐, 메시징</td><td>변환 적체, CDN 적중률 하락 때 저장소 쇄도</td></tr>
+        <tr><td><a href="#i-feed">7.2 뉴스 피드</a></td><td>캐시, 저장소 선택, 메시징, 단계적 확장</td><td>유명인 팬아웃, 피드 캐시 샤드 유실 뒤 재구성</td></tr>
+        <tr><td><a href="#i-inter">7.3 상호 작용·알림</a></td><td>카운터, 메시징, 작업 큐, 캐시</td><td>유명인 사진의 수 행 잠금, 푸시 한도</td></tr>
+        <tr><td><a href="#i-dm">7.4 DM</a></td><td>메시징, 일관성, 순서 번호, 저장소 선택</td><td>재접속 폭주</td></tr>
+        <tr><td><a href="#i-search">7.5 검색·탐색</a></td><td>분산 검색, 캐시, 메시징, 저장소 선택</td><td>탐색 점수 계산, 검색 팬아웃 꼬리 지연</td></tr>
+        <tr><td><a href="#i-user">7.6 사용자·그래프·ID</a></td><td>저장소 선택, ID 생성, API 설계, 서비스 분리</td><td>로그인 폭주, 복제 지연</td></tr>
+      </tbody>
+    </table></div>
+    <section id="i-upload">
+      <h3>7.1 사진 업로드·저장·전송: 바이트는 API 서버를 거치지 않는다</h3>
+      <p class="sub">API 서버는 메타데이터와 URL만 다룬다. 원본은 객체 저장소로 바로 올라가고, 보는 쪽은 CDN이 받는다. 3단계 저장은 최근 90일만 3벌로 두고 나머지는 이레이저 코딩으로 줄인다.</p>
+      <div class="stage-band">
+        <div class="st"><b>1단계</b><span class="mono">업로드 피크 11.6장/s</span>
+          <ul class="plain"><li>직접 업로드 URL, 상태 열(대기→완료)</li><li>관리형 작업 큐와 변환 워커 2대</li><li>변환본 4종을 미리 만듦, CDN</li></ul></div>
+        <div class="st"><b>2단계</b><span class="mono">업로드 피크 116장/s</span>
+          <ul class="plain"><li>저장소 이벤트로 변환 시작, 이어 올리기</li><li>메타데이터 캐시, 오리진 쉴드</li><li>90일 지난 원본은 저빈도 등급, 실패 작업 격리</li></ul></div>
+        <div class="st"><b>3단계</b><span class="mono">업로드 피크 1,157장/s</span>
+          <ul class="plain"><li>핫(3벌 복제) 90일과 웜(이레이저 코딩 2.1배)</li><li>지역별 업로드 입구, 멀티 CDN</li><li>"사진 준비됨" 이벤트를 카프카로 여러 서비스에</li></ul></div>
+      </div>
+
+      <figure class="fig">
+        <div class="scroll-x">
+        <svg viewBox="0 0 900 300" width="900" height="300" role="img" aria-labelledby="u-t u-d">
+          <title id="u-t">3단계 사진 조회 요청이 층마다 줄어든다</title>
+          <desc id="u-d">피크 노출 초당 578,704번 가운데 CDN 에지와 쉴드가 90%를 받고, 객체 저장소에는 초당 57,870번만 온다. 최근 90일 사진은 3벌 복제한 핫 저장소, 그 뒤는 2.1배 이레이저 코딩한 웜 저장소에 있다.</desc>
+          <defs><marker id="u-h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker></defs>
+          <rect class="bx ext" x="20" y="100" width="150" height="64" rx="8"/><text class="t" x="95" y="126" text-anchor="middle">팔로워 앱</text><text class="s" x="95" y="146" text-anchor="middle">578,704/s</text>
+          <rect class="bx key" x="230" y="100" width="150" height="64" rx="8"/><text class="t" x="305" y="126" text-anchor="middle">CDN 에지</text><text class="s" x="305" y="146" text-anchor="middle">1.39Tbps 송출</text>
+          <rect class="bx" x="440" y="100" width="150" height="64" rx="8"/><text class="t" x="515" y="126" text-anchor="middle">오리진 쉴드</text><text class="s" x="515" y="146" text-anchor="middle">에지 미스를 모음</text>
+          <rect class="bx" x="650" y="40" width="230" height="64" rx="8"/><text class="t" x="765" y="66" text-anchor="middle">핫 저장소 · 3벌 복제</text><text class="s" x="765" y="86" text-anchor="middle">최근 90일 9.8PB, 읽기 대부분</text>
+          <rect class="bx" x="650" y="160" width="230" height="64" rx="8"/><text class="t" x="765" y="186" text-anchor="middle">웜 저장소 · EC 2.1배</text><text class="s" x="765" y="206" text-anchor="middle">90일 넘은 사진, 원본</text>
+          <rect class="bx ext" x="440" y="220" width="150" height="56" rx="8"/><text class="t" x="515" y="244" text-anchor="middle">즉석 변환</text><text class="s" x="515" y="262" text-anchor="middle">없는 크기·형식만</text>
+          <path class="ln hot" d="M170,132 H226" marker-end="url(#u-h)"/><text class="lb" x="198" y="124" text-anchor="middle">300KB</text>
+          <path class="ln" d="M380,132 H436" marker-end="url(#u-h)"/><text class="lb" x="408" y="124" text-anchor="middle">미스</text>
+          <path class="ln" d="M590,120 H620 V72 H646" marker-end="url(#u-h)"/><text class="lb" x="622" y="62" text-anchor="middle">57,870/s</text>
+          <path class="ln" d="M590,144 H620 V192 H646" marker-end="url(#u-h)"/>
+          <path class="ln async" d="M515,164 V216" marker-end="url(#u-h)"/><text class="lb" x="523" y="196">없는 형식</text>
+          <path class="ln async" d="M590,248 H765 V228" marker-end="url(#u-h)"/><text class="lb" x="680" y="268" text-anchor="middle">원본 읽기</text>
+        </svg>
+        </div>
+        <figcaption>CDN 적중 90%(가정)면 객체 저장소에 오는 요청은 노출의 10분의 1이다. 적중이 50%로 떨어지면 초당 28.9만 번(694Gbps)으로 5배가 된다. 그래서 사진 URL에 버전을 넣어 퍼지를 거의 없앤다.</figcaption>
+      </figure>
+
+      <div class="table-wrap"><table class="wide" data-cardify>
+        <thead><tr><th>단계</th><th>고른 것</th><th>대안</th><th>고른 이유</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td><b class="pick">직접 업로드 URL</b>(15분, 키와 최대 크기 고정)</td><td>책처럼 사진을 API 서버로 보냄</td><td>3단계 피크에 책 방식이면 API 계층이 46Gbps와 동시 연결 9,259개(1,157장/s × 8초, 5Mbps 업링크 가정)를 받는다. 처음부터 비켜 가면 다시 짤 일이 없다.</td></tr>
+          <tr><td>1</td><td><b class="pick">메타데이터 먼저, 상태 열</b>(대기, 올림, 준비, 실패, 버림)</td><td>올린 뒤에 메타데이터 쓰기</td><td>"대기" 행이 올라올 키 목록이 된다. 청소 작업이 24시간 넘은 행만 보고 고아 객체를 지운다. 실패율 1%(가정)면 3단계에서 하루 1TB가 고아로 쌓일 양이다.</td></tr>
+          <tr><td>1</td><td><b class="pick">변환본 4종을 미리 만듦</b>(150·320·640·1080px, 합 약 0.44MB)</td><td>요청 때 즉석 변환</td><td>새 사진은 이틀 안에 대부분 읽힌다(페이스북 Haystack). 1단계 변환 피크는 3.5코어(한 장 0.3 CPU초 가정)다.</td></tr>
+          <tr><td>1</td><td><b class="pick">관리형 작업 큐</b>와 임대 워커</td><td>카프카(책), DB 테이블 큐</td><td>소비자가 하나인 일회성 작업 11.6건/s다. 파티션과 오프셋 운영은 과하다.</td></tr>
+          <tr><td>1</td><td><b class="pick">URL에 버전, 1년 캐시와 immutable</b></td><td>짧은 TTL과 퍼지</td><td>사진은 바뀌지 않는다. 1단계 송출 피크 13.9Gbps도 저장소가 직접 내보내기엔 크다.</td></tr>
+          <tr><td>2</td><td><b class="pick">저장소 이벤트로 변환 시작</b>, 앱의 완료 호출도 유지</td><td>앱 완료 호출에만 의존</td><td>앱이 올린 직후 죽어도 처리된다. 두 경로가 같은 작업을 넣어도 <code>status='UPLOADED'</code>인 행만 선점하므로 한 번만 돈다.</td></tr>
+          <tr><td>2</td><td><b class="pick">이어 올리기</b></td><td>나눠 올리기(multipart)</td><td>나눠 올리기 조각은 최소 약 5MB라 5MB 사진은 조각 하나다. 이어 올리기는 끊긴 위치부터 다시 보낸다.</td></tr>
+          <tr><td>2</td><td><b class="pick">오리진 쉴드</b></td><td>에지가 저장소로 바로</td><td>에지 30곳(가정)이 같은 새 사진을 따로 놓치면 노출의 12%가 저장소로 간다. 쉴드가 한 번으로 모은다.</td></tr>
+          <tr><td>2</td><td><b class="pick">90일 지난 원본은 저빈도 등급</b></td><td>전부 표준, 원본은 아카이브</td><td>페이스북 f4는 사진 요청률이 약 3개월 지나 웜 용량 아래로 떨어져 3개월을 기준으로 삼았다. 아카이브는 첫 바이트까지 몇 분 이상 걸려 재변환을 막는다.</td></tr>
+          <tr><td>3</td><td><b class="pick">핫 90일 3벌 + 웜 EC 2.1배</b></td><td>전부 3벌 복제, Haystack식 3.6배</td><td>5년 원시 용량이 3벌 595.7PB, 3.6배 714.8PB, 핫과 웜 425.8PB다. 3벌보다 28.5% 적다.</td></tr>
+          <tr><td>3</td><td><b class="pick">새 사진만 미리 변환</b>, 과거 사진의 새 형식은 즉석 변환</td><td>과거 사진 전체 재변환</td><td>365억 장 × 0.1 CPU초(가정)는 500코어로 84일이다. 요청은 대부분 최근 사진에 온다.</td></tr>
+          <tr><td>3</td><td><b class="pick">JPEG 기본, WebP는 URL로 구분</b></td><td><code>Vary: Accept</code>, AVIF로 일괄</td><td>URL로 구분해야 캐시 키가 갈라지지 않는다. 메타 실험에서 AVIF는 파일이 30% 작았지만 디코드가 141ms 대 43ms로 늘어 더 늦게 떴다.</td></tr>
+          <tr><td>3</td><td><b class="pick">작업은 큐, "사진 준비됨"은 카프카 토픽</b></td><td>둘 다 같은 도구</td><td>변환 작업은 소비자가 하나다. 준비 이벤트는 피드, 알림, 검색이 구독하고 다시 읽을 일이 있다.</td></tr>
+        </tbody>
+      </table></div>
+
+      <div class="grid two">
+        <div class="card"><h4>몰리거나 고장 날 때</h4>
+          <ul class="plain">
+            <li><b>변환 적체:</b> 평균의 2배로만 준비했는데 피크가 1시간 이어지면 250만 건이 밀린다. CPU가 아니라 큐에서 가장 오래된 작업의 나이로 늘린다.</li>
+            <li><b>같은 작업 두 번:</b> 결과 키를 <code>var/{id}/{size}_v{n}.jpg</code>로 정해 덮어써도 같고, 마지막 DB 갱신은 시도 번호 조건으로 늦은 쪽을 막는다.</li>
+            <li><b>깨진 파일:</b> 디코드 전에 화소 수를 보고 거절하고, 3번 실패하면 격리 큐로 보낸다.</li>
+            <li><b>지역 장애:</b> 업로드는 다른 지역 입구로 돌리고, CDN은 가진 사진을 계속 낸다.</li>
+          </ul></div>
+        <div class="card"><h4>실제 메타·인스타그램 자료</h4>
+          <ul class="plain">
+            <li>Haystack(2010): 업로드마다 4가지 크기, NFS에서 사진 하나에 디스크 작업 3번을 1번으로 줄였다.</li>
+            <li>f4(2014): Haystack 3.6배를 RS(10,4)와 지역 간 XOR로 2.1배로 줄여 53PB 넘게 아꼈다.</li>
+            <li>사진 캐싱 분석(2013): 브라우저 65.5%, 에지 20.0%, 오리진 캐시 4.6%, 백엔드 9.9%가 응답했다.</li>
+            <li>인스타그램 초기(2011 요약): 사진은 S3, CDN은 CloudFront, 비동기 작업은 Gearman 워커 약 200개.</li>
+          </ul></div>
+      </div>
+    </section>
+    <section id="i-feed">
+      <h3>7.2 뉴스 피드: 1단계는 읽을 때 모으고, 2단계부터 섞는다</h3>
+      <p class="sub">평균 팔로워 500명이면 사진 한 장이 피드 쓰기 500번이 된다. 팔로워가 많은 계정만 읽을 때 모으고, 피드 캐시에는 활성 사용자의 사진 ID만 둔다. 순위는 세션을 시작할 때 한 번만 매긴다.</p>
+      <div class="stage-band">
+        <div class="st"><b>1단계</b><span class="mono">피드 페이지 피크 579/s</span>
+          <ul class="plain"><li>읽을 때 모으기(pull), 한 쿼리로 팔로잉 500명의 최신 10장</li><li>순위 없이 시간순, 커서는 마지막 사진 ID</li><li>피드 캐시 없음</li></ul></div>
+        <div class="st"><b>2단계</b><span class="mono">피드 페이지 피크 5,787/s</span>
+          <ul class="plain"><li>섞기: 팔로워 1만 명 미만은 쓸 때 밀어 넣기</li><li>Redis 정수 목록, 활성 사용자만 500개</li><li>세션 시작 때 공식으로 순위, 스냅숏 커서</li></ul></div>
+        <div class="st"><b>3단계</b><span class="mono">피드 페이지 피크 57,870/s</span>
+          <ul class="plain"><li>문턱 10만 명, Redis Cluster 주 8샤드</li><li>팬아웃은 카프카 이벤트에서</li><li>후보 500개는 가벼운 모델, 상위 50개만 무거운 모델</li></ul></div>
+      </div>
+
+      <figure class="fig">
+        <div class="scroll-x">
+        <svg viewBox="0 0 900 300" width="900" height="300" role="img" aria-labelledby="f-t f-d">
+          <title id="f-t">3단계 섞기 팬아웃: 쓰는 길과 읽는 길</title>
+          <desc id="f-d">위쪽은 쓰는 길로, 사진 이벤트를 받은 팬아웃 워커가 팔로워 10만 명 미만 계정의 사진 ID만 활성 팔로워의 피드 목록에 넣는다. 아래쪽은 읽는 길로, 피드 API가 피드 목록과 유명인 계정의 최근 사진을 합쳐 순위를 매기고 사진 카드를 붙인다.</desc>
+          <defs><marker id="f-h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker></defs>
+          <text class="zlb" x="20" y="20">쓰는 길</text>
+          <rect class="bx" x="20" y="30" width="170" height="52" rx="8"/><text class="t" x="105" y="52" text-anchor="middle">카프카</text><text class="s" x="105" y="70" text-anchor="middle">photo_events</text>
+          <rect class="bx" x="250" y="30" width="170" height="52" rx="8"/><text class="t" x="335" y="52" text-anchor="middle">팬아웃 워커</text><text class="s" x="335" y="70" text-anchor="middle">팔로워 10만 미만만</text>
+          <rect class="bx key" x="250" y="130" width="170" height="52" rx="8"/><text class="t" x="335" y="152" text-anchor="middle">피드 목록</text><text class="s" x="335" y="170" text-anchor="middle">사진 ID 500개, 51.8GB</text>
+          <rect class="bx" x="480" y="130" width="190" height="52" rx="8"/><text class="t" x="575" y="152" text-anchor="middle">작성자별 사진 인덱스</text><text class="s" x="575" y="170" text-anchor="middle">모든 사진, 샤딩 DB</text>
+          <rect class="bx" x="710" y="130" width="170" height="52" rx="8"/><text class="t" x="795" y="152" text-anchor="middle">사진 카드·수 캐시</text><text class="s" x="795" y="170" text-anchor="middle">최근 3일 60GB</text>
+          <text class="zlb" x="20" y="220">읽는 길</text>
+          <rect class="bx ext" x="20" y="230" width="170" height="52" rx="8"/><text class="t" x="105" y="252" text-anchor="middle">앱</text><text class="s" x="105" y="270" text-anchor="middle">세션 하나 10쪽</text>
+          <rect class="bx key" x="250" y="230" width="170" height="52" rx="8"/><text class="t" x="335" y="252" text-anchor="middle">피드 API·순위</text><text class="s" x="335" y="270" text-anchor="middle">500개 → 50개 → 스냅숏</text>
+          <path class="ln async" d="M190,56 H246" marker-end="url(#f-h)"/>
+          <path class="ln hot" d="M335,82 V126" marker-end="url(#f-h)"/><text class="lb" x="343" y="110">활성 팔로워에게만 넣기</text>
+          <path class="ln" d="M190,256 H246" marker-end="url(#f-h)"/><text class="lb" x="218" y="248" text-anchor="middle">세션 시작</text>
+          <path class="ln" d="M335,230 V186" marker-end="url(#f-h)"/><text class="lb" x="343" y="212">후보 500</text>
+          <path class="ln" d="M420,246 H575 V186" marker-end="url(#f-h)"/><text class="lb" x="500" y="238" text-anchor="middle">유명인 최근 사진</text>
+          <path class="ln" d="M420,266 H795 V186" marker-end="url(#f-h)"/><text class="lb" x="690" y="258" text-anchor="middle">본문 묶어 읽기</text>
+        </svg>
+        </div>
+        <figcaption>유명인 사진은 피드 목록에 넣지 않고 작성자 인덱스에만 있다. 팔로워 1,000만 명 계정을 밀어 넣으면 피크 쓰기 예산의 17.3초를 혼자 쓴다. 문턱은 "사진 한 장이 예산의 1%만 쓰고 20초 안에 끝나는 팔로워 수"로 정했다.</figcaption>
+      </figure>
+
+      <div class="table-wrap"><table class="wide" data-cardify>
+        <thead><tr><th>단계</th><th>고른 것</th><th>대안</th><th>고른 이유</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td><b class="pick">읽을 때 모으기</b>, <code>photo_id &lt; 커서</code> 최신 10장 한 쿼리</td><td>DB 피드 테이블에 밀어 넣기</td><td>피크 579쿼리/s는 DB 한 대 안이다. 밀어 넣기 테이블은 하루 1억 행을 넣고 지워야 한다.</td></tr>
+          <tr><td>1</td><td><b class="pick">커서(마지막 사진 ID)</b></td><td>책의 offset</td><td>피크에 5분 동안 새 사진 17.4장이 맨 위에 끼면 offset은 약 1.7쪽을 다시 보여 준다. 책도 API는 offset, 본문은 마지막 사진 ID라 서로 다르다.</td></tr>
+          <tr><td>1</td><td><b class="pick">앱을 열 때만 요청</b></td><td>웹소켓·롱 폴링(책)</td><td>피크 동시 1만 연결을 위해 연결 서버를 하나 더 운영할 이득이 없다.</td></tr>
+          <tr><td>2</td><td><b class="pick">섞기</b>, 문턱 1만 명</td><td>전부 pull, 전부 push</td><td>전부 pull이면 인덱스 탐색이 피크 289만 회/s다. 전부 push이면 팔로워 100만 계정의 사진 하나가 쓰기 예산 17초를 쓴다. 문턱은 0.01 × 57,870 × 20초로 약 1만이다.</td></tr>
+          <tr><td>2</td><td><b class="pick">Redis 정수 목록, 활성 사용자만</b>(<code>LPUSHX</code>)</td><td>정렬 집합(zset)</td><td>사진 ID에 시각이 들어 있어 넣는 순서가 곧 시간순이다. 11장에서 잰 값으로 500개 정수 목록은 5,176B, zset은 52,064B다(10.06배).</td></tr>
+          <tr><td>2</td><td><b class="pick">세션 시작 때 한 번 순위</b>, 커서는 {스냅숏, 위치}</td><td>매 페이지 다시 계산</td><td>세션당 10쪽(가정)이면 계산이 10분의 1이다. 한 세션 안에서 순서가 고정돼 중복과 누락이 없다.</td></tr>
+          <tr><td>2</td><td><b class="pick">작업 큐와 팬아웃 워커</b>(1,000명 묶음)</td><td>카프카</td><td>2단계 업로드 피크 116/s에 소비자는 팬아웃 하나다.</td></tr>
+          <tr><td>3</td><td><b class="pick">문턱 10만 명</b>, 되돌림은 8만 명</td><td>1만 유지</td><td>0.01 × 578,704 × 20초 = 115,741이다. 경계에서 계정이 왔다 갔다 하지 않게 되돌림 문턱을 낮게 둔다.</td></tr>
+          <tr><td>3</td><td><b class="pick">Redis Cluster 주 8샤드</b></td><td>zset으로 520.6GB</td><td>정수 목록 51.8GB면 메모리가 아니라 쓰기 수가 샤드 수를 정한다. 피크 578,704 × 2명령 = 116만 명령/s ÷ 샤드당 20만(가정) = 6, 여유를 두고 8이다.</td></tr>
+          <tr><td>3</td><td><b class="pick">피드 영구 저장 없음</b>, 캐시가 없으면 다시 만듦</td><td>카산드라 영구 피드(인스타그램 2016)</td><td>1억 명 × 500 × 50B × 3벌 = 7.5TB와 쓰기 57.9만/s를 따로 운영하지 않는다. 대신 다시 만들 때 몰림을 막아야 한다.</td></tr>
+          <tr><td>3</td><td><b class="pick">두 단계 순위</b>: 500개는 가벼운 모델, 50개만 무거운 모델</td><td>무거운 모델로 500개</td><td>후보당 10µs와 100µs(가정)면 피크 5,787회/s에 29코어 + 29코어다. 500개 전부 무거운 모델이면 289코어다.</td></tr>
+          <tr><td>3</td><td><b class="pick">본문은 붙일 때 읽음</b>, 샤드별 묶음 MGET</td><td>피드 목록에 본문까지 저장</td><td>본문을 넣으면 좋아요 23,148/s마다 팔로워 목록 500개를 고쳐야 한다. 한 쪽은 10장 × 4키 = 40키, 피크 231만 키/s다.</td></tr>
+        </tbody>
+      </table></div>
+
+      <div class="grid two">
+        <div class="card"><h4>몰리거나 고장 날 때</h4>
+          <ul class="plain">
+            <li><b>피드 캐시 샤드 유실:</b> 8샤드 중 1개면 125만 명의 목록이 사라지고, 다시 만드느라 작성자 인덱스에 36만 읽기/s가 몰린다. 복제본 승격, 사용자당 재구성 하나, 과부하 때는 친밀도 상위 100명만 읽기로 막는다.</li>
+            <li><b>순위 서비스 장애:</b> 피드 목록이 이미 시간순이라 그대로 보내면 된다.</li>
+            <li><b>팬아웃 밀림:</b> 큐 깊이가 아니라 가장 오래된 메시지 나이로 본다. 피드가 몇 분 늦는 것은 허용하고 업로드는 막지 않는다.</li>
+            <li><b>전체 푸시 뒤 앱 열기 몰림:</b> 알림을 나눠 보내는 것이 첫 방어선이다.</li>
+          </ul></div>
+        <div class="card"><h4>실제 인스타그램 자료</h4>
+          <ul class="plain">
+            <li>2016 공지: 사람들은 피드의 평균 70%를 놓친다. 시간순에서 관심 순서로 바꿨다.</li>
+            <li>2018 공지: 저절로 새로고침하지 않고 "새 게시물" 버튼을 눌러야 위로 간다. 같은 해 "다 봤어요"(이틀치)를 넣었다.</li>
+            <li>Cassandra at Instagram 2016: 피드 쓰기 초당 100만 건 넘음, 노드 1,000대 이상.</li>
+            <li>2011 요약: Redis가 메인 피드를 맡고 Gearman 워커 200개가 팬아웃했다.</li>
+          </ul></div>
+      </div>
+      <p class="note">책 가정의 모순: 노출 하루 100억은 팔로워 500명이 모두 그날 접속해야 성립한다. DAU가 전체의 10%이므로 팔로워가 고르게 퍼져 있다면 실제로 볼 팔로워는 50명이고, 활성 팔로워에게만 넣는 쓰기도 10분의 1이다. 이 문서는 다른 항목과 맞추려고 책 쪽 숫자로 설계했다.</p>
+    </section>
+    <section id="i-inter">
+      <h3>7.3 상호 작용·알림: 행은 바로 쓰고, 수와 알림은 모아서 반영한다</h3>
+      <p class="sub">좋아요는 (사진 ID, 사용자 ID) 키 행으로 중복을 막는다. 수는 행을 세지 않고 카운터로 두며, 3단계에서는 사진별로 1초씩 모아서 더한다. 알림은 (받는 사람, 사진, 유형)으로 묶어 푸시를 87.5% 줄인다.</p>
+      <div class="stage-band">
+        <div class="st"><b>1단계</b><span class="mono">좋아요 피크 1,157/s</span>
+          <ul class="plain"><li>INSERT ON CONFLICT, 같은 트랜잭션에서 수 ±1</li><li>아웃박스와 알림 작업자, 1시간 창 묶기</li><li>APNs·FCM 직접 호출</li></ul></div>
+        <div class="st"><b>2단계</b><span class="mono">좋아요 피크 11,574/s</span>
+          <ul class="plain"><li>사진 ID로 샤딩한 상호 작용 DB(논리 16)</li><li>수 캐시와 memcache 리스</li><li>카프카 interaction-events, 알림 서비스 분리</li></ul></div>
+        <div class="st"><b>3단계</b><span class="mono">좋아요 피크 115,741/s</span>
+          <ul class="plain"><li>논리 샤드 256개, 이벤트는 CDC로</li><li>카운터 집계기가 1초 합산, 오프셋과 같은 트랜잭션</li><li>알림 함은 넓은 열 저장소, 지연 허용 등급</li></ul></div>
+      </div>
+
+      <figure class="fig">
+        <div class="scroll-x">
+        <svg viewBox="0 0 900 320" width="900" height="320" role="img" aria-labelledby="n-t n-d">
+          <title id="n-t">3단계 좋아요 한 번이 수와 알림이 되기까지</title>
+          <desc id="n-d">좋아요는 상호 작용 서비스가 사진 ID 샤드에 행으로 저장한다. CDC가 카프카로 내보내면 카운터 집계기가 1초씩 합산해 수 테이블과 캐시에 쓰고, 알림 집계기가 받는 사람별로 묶어 알림 함에 쓰고 창마다 푸시 한 건을 보낸다.</desc>
+          <defs><marker id="n-h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker></defs>
+          <rect class="bx ext" x="20" y="40" width="160" height="52" rx="8"/><text class="t" x="100" y="62" text-anchor="middle">누르는 앱</text><text class="s" x="100" y="80" text-anchor="middle">수는 앱이 먼저 +1</text>
+          <rect class="bx" x="220" y="40" width="150" height="52" rx="8"/><text class="t" x="295" y="62" text-anchor="middle">상호 작용 서비스</text><text class="s" x="295" y="80" text-anchor="middle">상태 없음</text>
+          <rect class="bx key" x="420" y="40" width="180" height="52" rx="8"/><text class="t" x="510" y="62" text-anchor="middle">좋아요 샤드</text><text class="s" x="510" y="80" text-anchor="middle">키 (사진, 사용자)</text>
+          <rect class="bx" x="660" y="40" width="200" height="52" rx="8"/><text class="t" x="760" y="62" text-anchor="middle">카프카</text><text class="s" x="760" y="80" text-anchor="middle">interaction-events</text>
+          <rect class="bx" x="660" y="150" width="200" height="52" rx="8"/><text class="t" x="760" y="172" text-anchor="middle">카운터 집계기</text><text class="s" x="760" y="190" text-anchor="middle">사진별 1초 합산</text>
+          <rect class="bx" x="420" y="150" width="180" height="52" rx="8"/><text class="t" x="510" y="172" text-anchor="middle">수 테이블·캐시</text><text class="s" x="510" y="190" text-anchor="middle">피드가 57.9만/s 읽음</text>
+          <rect class="bx" x="660" y="250" width="200" height="52" rx="8"/><text class="t" x="760" y="272" text-anchor="middle">알림 집계기</text><text class="s" x="760" y="290" text-anchor="middle">받는 사람별 1~5초 버퍼</text>
+          <rect class="bx" x="420" y="250" width="180" height="52" rx="8"/><text class="t" x="510" y="272" text-anchor="middle">알림 함</text><text class="s" x="510" y="290" text-anchor="middle">묶음 행, 90일</text>
+          <rect class="bx ext" x="20" y="250" width="160" height="52" rx="8"/><text class="t" x="100" y="272" text-anchor="middle">받는 기기</text><text class="s" x="100" y="290" text-anchor="middle">collapse-id로 합침</text>
+          <path class="ln" d="M180,66 H216" marker-end="url(#n-h)"/>
+          <path class="ln" d="M370,66 H416" marker-end="url(#n-h)"/><text class="lb" x="393" y="58" text-anchor="middle">저장</text>
+          <path class="ln async" d="M600,66 H656" marker-end="url(#n-h)"/><text class="lb" x="628" y="58" text-anchor="middle">CDC</text>
+          <path class="ln async" d="M760,92 V146" marker-end="url(#n-h)"/><text class="lb" x="768" y="124">사진 ID 키</text>
+          <path class="ln hot" d="M660,176 H604" marker-end="url(#n-h)"/><text class="lb" x="632" y="168" text-anchor="middle">+n</text>
+          <path class="ln async" d="M860,66 H884 V276 H864" marker-end="url(#n-h)"/><text class="lb" x="876" y="230" text-anchor="end">받는 사람 키</text>
+          <path class="ln" d="M660,276 H604" marker-end="url(#n-h)"/><text class="lb" x="632" y="268" text-anchor="middle">upsert</text>
+          <path class="ln async" d="M420,276 H184" marker-end="url(#n-h)"/><text class="lb" x="300" y="268" text-anchor="middle">창마다 푸시 1건</text>
+        </svg>
+        </div>
+        <figcaption>유명인 사진 한 장에 좋아요가 초당 7,500건(가정) 와도 그 사진의 수 행은 초당 1번만 갱신된다. 한 행 잠금 한계를 초당 500~1,000번(가정)으로 보면, 같은 트랜잭션에서 +1 하는 방식은 3단계에서 이 한계에 닿는다.</figcaption>
+      </figure>
+
+      <div class="table-wrap"><table class="wide" data-cardify>
+        <thead><tr><th>단계</th><th>고른 것</th><th>대안</th><th>고른 이유</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td><b class="pick"><code>INSERT … ON CONFLICT DO NOTHING</code></b>, 취소는 <code>DELETE … RETURNING</code></td><td>조회 후 삽입, 삭제 표시 열</td><td>두 기기에서 동시에 눌러도 한 행만 남는다. 지워진 행이 있을 때만 수를 줄이므로 두 번 취소해도 한 번만 준다.</td></tr>
+          <tr><td>1</td><td><b class="pick">카운터 열을 같은 트랜잭션에서 ±1</b></td><td>읽을 때 <code>COUNT(*)</code></td><td>인스타그램 발표(2016)에서 <code>count(*)</code>는 수백 ms, 카운터 열은 수십 µs였다. 1단계 가장 뜨거운 사진은 7.5/s(가정)다.</td></tr>
+          <tr><td>1</td><td><b class="pick">멘션은 저장할 때 user_id 목록으로</b></td><td>읽을 때마다 파싱</td><td>이름이 바뀌어도 링크가 맞고, 알림 대상이 저장 시점에 정해진다.</td></tr>
+          <tr><td>1</td><td><b class="pick">아웃박스 행</b>, 작업자는 <code>SKIP LOCKED</code></td><td>요청 안에서 바로 푸시</td><td>DB 커밋과 이벤트가 함께 남거나 함께 없어진다. 커밋 뒤 바로 브로커에 쓰면 그 사이에 죽을 때 이벤트가 사라진다.</td></tr>
+          <tr><td>1</td><td><b class="pick">(받는 사람, 사진, 유형)으로 묶기</b>: 첫 건은 즉시, 이후 1시간 창마다 1건</td><td>좋아요마다 푸시</td><td>책 가정이면 올린 사람이 좋아요 알림을 하루 200건 받는다. 묶으면 사진당 최대 7건이다.</td></tr>
+          <tr><td>2</td><td><b class="pick">사진 ID 해시 샤딩</b>, 사용자 쪽은 user_likes 사본</td><td>사용자 ID 샤딩</td><td>중복 검사, 좋아요 목록, 댓글 목록이 모두 사진 ID로 묶인다. "내가 눌렀나"는 사용자 샤드의 사본에서 한 번에 읽는다.</td></tr>
+          <tr><td>2</td><td><b class="pick">수 캐시와 memcache 리스</b></td><td>쓰기마다 캐시 갱신</td><td>피드의 수 읽기 피크 57,870/s는 DB로 58대분이다. 리스로 페이스북은 몰림에 약한 키의 DB 질의를 17K/s에서 1.3K/s로 줄였다(NSDI 2013).</td></tr>
+          <tr><td>2</td><td><b class="pick">카프카(키는 사진 ID)</b></td><td>RabbitMQ</td><td>소비자가 넷(알림, user_likes, 검색 색인, 캐시)이고 색인을 다시 만들 때 되감아야 한다.</td></tr>
+          <tr><td>3</td><td><b class="pick">1초 모아서 반영</b>, 수와 소비 오프셋을 한 트랜잭션에</td><td>샤드 카운터 N칸</td><td>샤드 카운터는 7,500/s ÷ 500/s로 15칸이 필요하고 읽을 때 15칸을 더한다. 모아서 반영하면 한 칸에 초당 1번만 쓴다. 대가는 수가 1초 늦는 것이다.</td></tr>
+          <tr><td>3</td><td><b class="pick">좋아요는 샤드 RDB 유지</b>(LSM 엔진 검토)</td><td>카산드라</td><td>"정말 들어갔나"를 샤드 안에서 원자적으로 알아야 수를 맞게 올린다. 카산드라는 조건부 쓰기에 Paxos 왕복이 들어 11.6만/s에 비싸다.</td></tr>
+          <tr><td>3</td><td><b class="pick">CDC</b>(트랜잭션 로그 읽기)</td><td>아웃박스 폴링 유지</td><td>256개 샤드를 폴링하는 부하가 사라진다. 메타 Wormhole(2015)은 로그를 읽어 초당 5,000만 메시지를 보냈다.</td></tr>
+          <tr><td>3</td><td><b class="pick">알림 함은 넓은 열 저장소</b>, 키 (받는 사람, 월)</td><td>RDB 수신자 샤드</td><td>묶음 행 upsert 피크 13만/s이고 읽기는 시간 역순 범위 하나뿐이다. 인스타그램도 2016년에 activities를 카산드라에 두었다.</td></tr>
+          <tr><td>3</td><td><b class="pick">지연 허용 등급</b>: 좋아요 요약은 미뤄도 됨</td><td>모두 즉시</td><td>좋아요 요약을 평균 속도로 퍼뜨리면 푸시 피크가 16,204/s에서 9,722/s로 40% 준다. 메타 Async(2020)도 좋아요 알림은 몇 초 늦어도 된다고 구분한다.</td></tr>
+        </tbody>
+      </table></div>
+
+      <div class="grid two">
+        <div class="card"><h4>몰리거나 고장 날 때</h4>
+          <ul class="plain">
+            <li><b>유명인 사진의 수 행이 먼저 터진다:</b> 잠금 대기가 쌓여 그 사진의 좋아요 요청 전체가 느려진다. 2단계에서는 뜨거운 사진만 집계기로 돌리는 우회도 된다.</li>
+            <li><b>푸시 한도:</b> FCM은 프로젝트당 분당 60만 건이다. 묶지 않으면 3단계 Android 피크가 그 6.5배, 묶으면 0.81배다. 기기당 분당 240건 한도도 있다.</li>
+            <li><b>같은 이벤트 두 번:</b> 수는 오프셋과 같은 트랜잭션, 푸시는 (받는 사람, 묶음 키, 창 시작) 키로 한 번만 보낸다.</li>
+            <li><b>수 어긋남:</b> 하루 한 번 최근 7일에 활동한 사진의 수를 행 수와 맞춘다.</li>
+          </ul></div>
+        <div class="card"><h4>실제 메타·인스타그램 자료</h4>
+          <ul class="plain">
+            <li>Scaling Instagram Infrastructure(QCon 2016): 하루 좋아요 42억, 업로드 9,500만. 카산드라에 피드·스토리·활동, PostgreSQL에 사용자·미디어·관계.</li>
+            <li>TAO(2013): 연결 수(<code>assoc_count</code>)를 따로 저장해 비싼 COUNT를 피한다.</li>
+            <li>FOQS(2021): 샤드 MySQL 위의 우선순위 큐, 하루 약 1조 항목. Async가 알림에 쓴다.</li>
+            <li>인스타그램 알림 관리(2022·2025): 효과 없는 알림을 빼 발송량을 크게 줄였다고 하나 비율은 공개하지 않았다.</li>
+          </ul></div>
+      </div>
+      <p class="note">책의 좋아요 가정은 실제보다 크다. 인스타그램 2016 발표의 하루 값으로 계산하면 업로드당 좋아요 44, 사용자당 14다. 책은 업로드당 100, DAU당 200으로 DAU당 약 14배다. 다른 항목과 맞추려고 책 숫자를 그대로 썼다.</p>
+    </section>
+    <section id="i-dm">
+      <h3>7.4 DM: 대화마다 순서 번호를 매기고, 게이트웨이 수는 동시 연결로 정한다</h3>
+      <p class="sub">책에는 DM 숫자가 없어 가정을 세웠다. DAU의 50%가 하루 20건을 보내고, 받는 사람은 평균 1.8명(그룹 20%, 평균 6명)이며, 피크 동시 연결은 DAU의 10%다. 3단계는 피크 5,787건/s, 동시 연결 100만이다.</p>
+      <div class="stage-band">
+        <div class="st"><b>1단계</b><span class="mono">피크 58건/s · 연결 1만</span>
+          <ul class="plain"><li>앱 서버가 웹소켓을 직접 엶</li><li>PostgreSQL 한 대, 키 (대화 ID, 순서 번호)</li><li>서버 간 전달은 LISTEN/NOTIFY</li></ul></div>
+        <div class="st"><b>2단계</b><span class="mono">피크 579건/s · 연결 10만</span>
+          <ul class="plain"><li>게이트웨이 3대를 앱에서 분리</li><li>접속 위치는 Redis, 게이트웨이에 직접 밀어줌</li><li>아웃박스에서 카프카로, 푸시는 그 뒤에서</li></ul></div>
+        <div class="st"><b>3단계</b><span class="mono">피크 5,787건/s · 연결 100만</span>
+          <ul class="plain"><li>대화 ID로 샤딩, 샤드 안 트랜잭션으로 순서 번호</li><li>사용자별 동기화 로그(1주)로 기기 여러 대</li><li>게이트웨이 3개 영역 × 8대</li></ul></div>
+      </div>
+
+      <figure class="fig">
+        <div class="scroll-x">
+        <svg viewBox="0 0 900 330" width="900" height="330" role="img" aria-labelledby="m-t m-d">
+          <title id="m-t">3단계 DM 전달: 저장이 먼저, 밀어주기는 그다음</title>
+          <desc id="m-d">보낸 메시지는 게이트웨이를 거쳐 DM 서비스가 메시지 샤드에 순서 번호와 함께 저장하고, 받는 사람의 동기화 로그에 참조를 쓰고, 접속 위치를 찾아 받는 사람의 게이트웨이로 밀어준다. 카프카는 저장 뒤에서 오프라인 푸시와 스팸 검사를 맡는다.</desc>
+          <defs><marker id="m-h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker></defs>
+          <rect class="bx ext" x="20" y="40" width="160" height="52" rx="8"/><text class="t" x="100" y="62" text-anchor="middle">보내는 앱</text><text class="s" x="100" y="80" text-anchor="middle">client_msg_id</text>
+          <rect class="bx" x="220" y="40" width="150" height="52" rx="8"/><text class="t" x="295" y="62" text-anchor="middle">게이트웨이 G1</text><text class="s" x="295" y="80" text-anchor="middle">연결 5만/대</text>
+          <rect class="bx key" x="420" y="40" width="160" height="52" rx="8"/><text class="t" x="500" y="62" text-anchor="middle">DM 서비스</text><text class="s" x="500" y="80" text-anchor="middle">상태 없음</text>
+          <rect class="bx" x="660" y="20" width="200" height="52" rx="8"/><text class="t" x="760" y="42" text-anchor="middle">메시지 샤드</text><text class="s" x="760" y="60" text-anchor="middle">순서 번호 확정(진실 원본)</text>
+          <rect class="bx" x="660" y="112" width="200" height="52" rx="8"/><text class="t" x="760" y="134" text-anchor="middle">동기화 로그</text><text class="s" x="760" y="152" text-anchor="middle">사용자별, 1주 보관</text>
+          <rect class="bx" x="420" y="220" width="160" height="52" rx="8"/><text class="t" x="500" y="242" text-anchor="middle">접속 위치</text><text class="s" x="500" y="260" text-anchor="middle">Redis, 연결 때만 씀</text>
+          <rect class="bx" x="220" y="220" width="150" height="52" rx="8"/><text class="t" x="295" y="242" text-anchor="middle">게이트웨이 G2</text><text class="s" x="295" y="260" text-anchor="middle">받는 사람 쪽</text>
+          <rect class="bx ext" x="20" y="220" width="160" height="52" rx="8"/><text class="t" x="100" y="242" text-anchor="middle">받는 앱</text><text class="s" x="100" y="260" text-anchor="middle">순서 번호로 중복 제거</text>
+          <rect class="bx" x="660" y="220" width="200" height="52" rx="8"/><text class="t" x="760" y="242" text-anchor="middle">카프카</text><text class="s" x="760" y="260" text-anchor="middle">푸시, 스팸, 분석</text>
+          <path class="ln" d="M180,66 H216" marker-end="url(#m-h)"/>
+          <path class="ln" d="M370,66 H416" marker-end="url(#m-h)"/><text class="lb" x="393" y="58" text-anchor="middle">보내기</text>
+          <path class="ln hot" d="M580,52 H620 V46 H656" marker-end="url(#m-h)"/><text class="lb" x="618" y="36" text-anchor="middle">① 저장</text>
+          <path class="ln" d="M580,80 H620 V138 H656" marker-end="url(#m-h)"/><text class="lb" x="624" y="112" text-anchor="middle">② 로그</text>
+          <path class="ln" d="M520,92 V216" marker-end="url(#m-h)"/><text class="lb" x="528" y="168">③ 위치 조회</text>
+          <path class="ln hot" d="M460,92 V160 H295 V216" marker-end="url(#m-h)"/><text class="lb" x="380" y="152" text-anchor="middle">④ 밀어주기</text>
+          <path class="ln" d="M220,246 H184" marker-end="url(#m-h)"/>
+          <path class="ln async" d="M860,46 H880 V246 H864" marker-end="url(#m-h)"/><text class="lb" x="872" y="190" text-anchor="end">아웃박스</text>
+          <path class="ln async" d="M760,272 V304 H100 V276" marker-end="url(#m-h)"/><text class="lb" x="430" y="318" text-anchor="middle">오프라인이면 푸시 알림</text>
+        </svg>
+        </div>
+        <figcaption>밀어주기가 실패해도 메시지는 이미 샤드에 있다. 다시 연결한 기기는 기억한 커서 다음부터 동기화 로그를 읽어 빠진 것을 채운다. 그래서 전달은 "한 번 이상"으로 두고 중복은 앱이 지운다.</figcaption>
+      </figure>
+
+      <div class="table-wrap"><table class="wide" data-cardify>
+        <thead><tr><th>단계</th><th>고른 것</th><th>대안</th><th>고른 이유</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td><b class="pick">대화·참여자·메시지 표</b>, 키 (대화 ID, 순서 번호)</td><td>책의 (보낸 사람, 받는 사람)</td><td>받는 사람 하나로는 그룹을 담지 못한다. 1:1 대화 ID는 두 사용자 ID로 정해 대화가 둘로 생기지 않게 한다.</td></tr>
+          <tr><td>1</td><td><b class="pick">대화마다 순서 번호</b>(같은 트랜잭션에서 +1)</td><td>작성 시각, 전역 시간순 ID</td><td>시계 차이 때문에 시각은 대화 순서를 보장하지 못한다. 시간순 ID로 "마지막 ID 다음"을 당기면 늦게 커밋된 작은 ID를 놓칠 수 있다.</td></tr>
+          <tr><td>1</td><td><b class="pick">웹소켓</b></td><td>롱 폴링(책이 함께 든 방식)</td><td>메타는 메신저를 폴링으로 돌렸을 때 하드웨어가 8배 들었다(Bladerunner, 2021). 1단계 연결 1만은 서버당 250MB다.</td></tr>
+          <tr><td>1</td><td><b class="pick">앱이 만든 client_msg_id</b>에 UNIQUE</td><td>서버만 ID 발급</td><td>보내기를 다시 해도 한 번만 저장된다.</td></tr>
+          <tr><td>1</td><td><b class="pick">읽음은 대화별 last_read_seq 하나</b></td><td>메시지마다 읽음 행</td><td>안 읽은 수는 마지막 번호에서 빼면 나온다. 3단계에서 메시지별로 쓰면 초당 10,417건, 대화 열기 기준이면 2,894건이다.</td></tr>
+          <tr><td>2</td><td><b class="pick">게이트웨이 분리</b>(서버당 운영 5만)</td><td>앱 서버에 계속 섞음</td><td>API를 배포할 때마다 연결 10만이 끊기지 않게 한다. 피크 10만 ÷ 5만에 예비 1대로 3대다.</td></tr>
+          <tr><td>2</td><td><b class="pick">접속 위치 조회 후 게이트웨이에 직접 RPC</b></td><td>사용자별 pub/sub, 전체 방송</td><td>방송은 메시지 × 게이트웨이 수만큼 든다. 조회는 받는 사람 수만큼만 든다.</td></tr>
+          <tr><td>2</td><td><b class="pick">아웃박스 → 카프카 → 푸시</b></td><td>요청 안에서 푸시 호출</td><td>푸시 서비스가 느려도 보내기 응답에 번지지 않는다. 커밋과 발행 사이에 죽어도 이벤트를 잃지 않는다.</td></tr>
+          <tr><td>3</td><td><b class="pick">대화 ID 해시 샤딩</b>, 관계형과 LSM 엔진(MyRocks 방식)</td><td>카산드라(책)</td><td>대화 하나가 한 샤드에 있어 "번호 +1과 저장"이 트랜잭션 하나다. 카산드라는 Paxos 왕복(LWT)이 필요하다. 피크 쓰기 5,787건/s는 카산드라가 필요한 규모도 아니다. 메신저도 HBase에서 MyRocks로 옮겼다(2018).</td></tr>
+          <tr><td>3</td><td><b class="pick">사용자별 동기화 로그</b>(1주, 98GB)</td><td>대화별 커서 목록</td><td>기기는 커서 하나만 기억하고 범위 읽기 한 번으로 따라잡는다. 메신저 Iris도 약 1주치를 내줬다(2014).</td></tr>
+          <tr><td>3</td><td><b class="pick">카프카는 저장 뒤 부수 경로에만</b></td><td>책처럼 전달 경로 맨 앞</td><td>앞에 두면 소비자 지연이 채팅 지연이 되고, 한 파티션의 막힌 메시지가 다른 대화를 막으며, 기기별 "마지막 번호 다음"을 오프셋으로 표현할 수 없다.</td></tr>
+          <tr><td>3</td><td><b class="pick">접속 위치는 연결과 끊김 때만 씀</b>, epoch로 순서 보장</td><td>하트비트마다 TTL 갱신</td><td>하트비트 33,333/s 대신 연결 변화 3,333/s만 쓴다. 늦게 온 끊김 이벤트가 새 연결을 지우지 않는다.</td></tr>
+        </tbody>
+      </table></div>
+
+      <div class="grid two">
+        <div class="card"><h4>몰리거나 고장 날 때</h4>
+          <ul class="plain">
+            <li><b>재접속 폭주가 먼저다:</b> 게이트웨이 1대가 죽으면 5만, 영역 하나면 33만 기기가 한꺼번에 다시 붙는다. 지수 백오프와 지터, 배포 전 드레인, 동기화 속도 제한으로 막는다.</li>
+            <li><b>샤드 primary 장애:</b> 그 샤드의 대화만 보내기에 실패한다. 비동기 복제본을 승격하면 같은 번호를 두 번 줄 수 있어 반동기 복제를 쓴다.</li>
+            <li><b>카프카 지연:</b> 푸시만 늦고 실시간 전달은 그대로다.</li>
+          </ul></div>
+        <div class="card"><h4>실제 메타·인스타그램 자료</h4>
+          <ul class="plain">
+            <li>메신저 Iris(2014): 업데이트 전체 순서 큐, 앱 포인터와 저장 포인터를 따로 둠, 약 1주치 보관.</li>
+            <li>메신저 저장소(2018): HBase에서 MyRocks로, 저장 90% 감소, 복제 6벌에서 3벌.</li>
+            <li>인스타그램 DM을 메신저 기술로 다시 짓는다는 보도(2019), "Messenger 경험" 발표(2020). 내부에서 Iris를 쓰는지는 확인하지 못했다.</li>
+            <li>인스타그램 DM의 선택형 종단 간 암호화는 2026-05-08 이후 지원하지 않는다는 보도가 있다.</li>
+          </ul></div>
+      </div>
+    </section>
+    <section id="i-search">
+      <h3>7.5 검색·탐색·해시태그: 사진 한 번 쓰기를 색인 세 개로 나눠 키운다</h3>
+      <p class="sub">해시태그는 업로드 트랜잭션 안에서 뽑고, 검색 색인·태그별 목록·트렌드는 이벤트로 뒤에서 만든다. 인기 해시태그의 문제는 쓰기 속도(피크 11.6건/s)가 아니라 파티션 하나가 3.65억 행까지 커지는 것이다.</p>
+      <div class="stage-band">
+        <div class="st"><b>1단계</b><span class="mono">자동 완성 피크 145/s</span>
+          <ul class="plain"><li>PostgreSQL 접두사 인덱스</li><li>캡션 키워드 검색은 하지 않음</li><li>트렌드와 탐색은 5분 cron, 모두에게 같은 목록</li></ul></div>
+        <div class="st"><b>2단계</b><span class="mono">자동 완성 피크 1,447/s</span>
+          <ul class="plain"><li>OpenSearch 3노드, 캡션은 최근 90일만</li><li>한국어는 nori, 이름은 edge_ngram</li><li>트렌드는 Redis 5분 버킷, 탐색은 공용 후보 풀</li></ul></div>
+        <div class="st"><b>3단계</b><span class="mono">자동 완성 피크 14,468/s</span>
+          <ul class="plain"><li>대상별 색인(사용자, 태그, 장소, 게시물)</li><li>태그별 사진은 카산드라 (태그, 하루) 파티션</li><li>트렌드는 Flink, 탐색은 500→150→50→25 다단계</li></ul></div>
+      </div>
+
+      <figure class="fig">
+        <div class="scroll-x">
+        <svg viewBox="0 0 900 260" width="900" height="260" role="img" aria-labelledby="sr-t sr-d">
+          <title id="sr-t">3단계: 사진 하나가 이벤트 하나로 세 가지 읽기 모양이 된다</title>
+          <desc id="sr-d">업로드 서비스가 사진과 해시태그와 아웃박스 행을 한 트랜잭션으로 쓰면, 카프카의 사진 생성 이벤트를 인덱서, 태그 기록기, Flink가 각각 받아 검색 색인, 카산드라 태그 목록, Redis 트렌드 순위를 만든다.</desc>
+          <defs><marker id="sr-h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker></defs>
+          <rect class="bx key" x="20" y="100" width="170" height="60" rx="8"/><text class="t" x="105" y="124" text-anchor="middle">업로드 서비스</text><text class="s" x="105" y="144" text-anchor="middle">사진+태그+아웃박스</text>
+          <rect class="bx" x="240" y="100" width="150" height="60" rx="8"/><text class="t" x="315" y="124" text-anchor="middle">카프카</text><text class="s" x="315" y="144" text-anchor="middle">photo_created</text>
+          <rect class="bx" x="460" y="24" width="150" height="52" rx="8"/><text class="t" x="535" y="46" text-anchor="middle">인덱서</text><text class="s" x="535" y="64" text-anchor="middle">bulk, 1분 안</text>
+          <rect class="bx" x="460" y="104" width="150" height="52" rx="8"/><text class="t" x="535" y="126" text-anchor="middle">태그 기록기</text><text class="s" x="535" y="144" text-anchor="middle">피크 3,472행/s</text>
+          <rect class="bx" x="460" y="184" width="150" height="52" rx="8"/><text class="t" x="535" y="206" text-anchor="middle">Flink</text><text class="s" x="535" y="224" text-anchor="middle">5분 창, 먼저 합산</text>
+          <rect class="bx" x="670" y="24" width="210" height="52" rx="8"/><text class="t" x="775" y="46" text-anchor="middle">검색 색인</text><text class="s" x="775" y="64" text-anchor="middle">게시물은 90일, 540GB</text>
+          <rect class="bx" x="670" y="104" width="210" height="52" rx="8"/><text class="t" x="775" y="126" text-anchor="middle">카산드라 태그 목록</text><text class="s" x="775" y="144" text-anchor="middle">(태그, 하루) 약 6MB</text>
+          <rect class="bx" x="670" y="184" width="210" height="52" rx="8"/><text class="t" x="775" y="206" text-anchor="middle">Redis 트렌드</text><text class="s" x="775" y="224" text-anchor="middle">국가별 순위</text>
+          <path class="ln async" d="M190,130 H236" marker-end="url(#sr-h)"/><text class="lb" x="213" y="122" text-anchor="middle">릴레이</text>
+          <path class="ln async" d="M390,130 H420 V50 H456" marker-end="url(#sr-h)"/>
+          <path class="ln async" d="M420,130 H456" marker-end="url(#sr-h)"/>
+          <path class="ln async" d="M420,130 V210 H456" marker-end="url(#sr-h)"/>
+          <path class="ln" d="M610,50 H666" marker-end="url(#sr-h)"/><text class="lb" x="638" y="42" text-anchor="middle">색인</text>
+          <path class="ln" d="M610,130 H666" marker-end="url(#sr-h)"/><text class="lb" x="638" y="122" text-anchor="middle">행 쓰기</text>
+          <path class="ln" d="M610,210 H666" marker-end="url(#sr-h)"/><text class="lb" x="638" y="202" text-anchor="middle">점수</text>
+        </svg>
+        </div>
+        <figcaption>쓰는 곳은 업로드 트랜잭션 하나이고, 읽는 모양은 셋이다. 셋 중 하나가 밀려도 업로드는 멈추지 않고, 그 읽기만 늦어진다.</figcaption>
+      </figure>
+
+      <div class="table-wrap"><table class="wide" data-cardify>
+        <thead><tr><th>단계</th><th>고른 것</th><th>대안</th><th>고른 이유</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td><b class="pick">PhotoHashtag 다대다 표</b>(책과 같음), 추출은 업로드 안에서</td><td>사진 행에 태그 배열, 큐로 비동기 추출</td><td>태그별 최신 사진이 B-tree 범위 한 번이다. 5년 10.95억 행, 88GB라 한 노드에 들어간다. 정규식 추출은 피크 11.6장/s라 큐가 필요 없다.</td></tr>
+          <tr><td>1</td><td><b class="pick">PostgreSQL 접두사 검색</b>, 사진 100장 넘는 태그만 부분 인덱스</td><td>Elasticsearch 클러스터</td><td>자동 완성 피크 145/s는 DB 한 대 약 1,000 QPS 안이다. 부분 인덱스는 인스타그램 2013년 Postgres 글의 예와 같다(검색 요약만 확인).</td></tr>
+          <tr><td>1</td><td><b class="pick">캡션 키워드 검색은 하지 않음</b></td><td>Postgres 전문 검색</td><td>인스타그램도 2020년 11월 전에는 계정·태그·장소만 검색했다는 보도가 있다.</td></tr>
+          <tr><td>2</td><td><b class="pick">OpenSearch</b>, 아웃박스와 카프카로 1분 안에 색인</td><td>Postgres에 캐시만 더함</td><td>자동 완성 피크 1,447/s가 DB 한 대 한도를 넘는다. 오타 허용과 한국어 분석도 필요하다.</td></tr>
+          <tr><td>2</td><td><b class="pick">nori(mixed 모드)</b></td><td>CJK 바이그램, 표준 분석기</td><td>"맛집에서"를 "맛집"으로 찾으려면 조사를 떼야 한다. mixed는 원형도 남긴다.</td></tr>
+          <tr><td>2</td><td><b class="pick">좋아요 수는 색인 문서에서 뺌</b></td><td>좋아요마다 문서 갱신</td><td>넣으면 색인 갱신 피크가 사진 추가의 100배다(3단계 115,741/s 대 1,157/s). 인기 점수는 1시간마다 일괄 반영한다.</td></tr>
+          <tr><td>2</td><td><b class="pick">트렌드는 Redis 5분 버킷으로 정확히 셈</b></td><td>Count-Min Sketch</td><td>5분 창 최대 10.4만 건, 7일 최악 2.1GB다. 정확히 세도 메모리가 충분하다.</td></tr>
+          <tr><td>3</td><td><b class="pick">대상별 색인, 게시물은 photo_id로 문서 샤딩</b></td><td>한 색인, 태그로 샤딩</td><td>태그로 샤딩하면 인기 태그 목록(90일 1,800만 건)이 한 샤드에 몰린다. 문서 샤딩은 11샤드에 고르게 나뉜다. 메타 Unicorn(2013)도 결과 ID로 샤딩하고 대상별로 나눴다.</td></tr>
+          <tr><td>3</td><td><b class="pick">캡션 색인은 최근 90일</b></td><td>5년 전체</td><td>10.95TB가 540GB로 20분의 1이 되고, 질의 하나가 닿는 샤드가 219개에서 11개로 준다. 옛 사진은 해시태그로만 찾는 제품 결정이 따라온다.</td></tr>
+          <tr><td>3</td><td><b class="pick">카산드라 ((태그, 하루), 시각 역순)</b></td><td>샤딩 RDB, 태그만 키로</td><td>태그만 키로 두면 인기 태그 파티션 하나가 3.65억 행, 약 11GB다. 하루 버킷이면 20만 행, 약 6MB다. 바이럴 태그는 1시간 버킷으로 바꾼다.</td></tr>
+          <tr><td>3</td><td><b class="pick">탐색 다단계 순위</b>, 아이템 임베딩만 매일 미리</td><td>사용자별 결과를 모두 미리 계산</td><td>메타는 후보 500개를 150, 50, 25개로 줄이고(2019), 아이템 임베딩은 매일, 사용자 임베딩은 요청 때 계산한다(2023).</td></tr>
+        </tbody>
+      </table></div>
+
+      <div class="grid two">
+        <div class="card"><h4>몰리거나 고장 날 때</h4>
+          <ul class="plain">
+            <li><b>바이럴 태그:</b> 업로드 피크의 10%가 한 태그로 와도 쓰기는 116건/s다. 하루 버킷이 1,000만 행(약 300MB)이 되므로 그 태그만 1시간 버킷으로 바꾼다. 태그 페이지 읽기는 1~5초 L1 캐시와 single-flight로 막는다.</li>
+            <li><b>색인 지연:</b> 처리량이 아니라 "변경부터 검색될 때까지 걸린 시간"으로 경보한다. 분석기를 바꾸면 새 색인을 옆에 만들고 별칭을 바꾼다.</li>
+            <li><b>트렌드 조작:</b> 사진 수 대신 업로더 수(HyperLogLog)를 함께 세고, 한 사람의 기여에 상한을 둔다.</li>
+            <li><b>탐색 장애:</b> 1단계의 국가별 인기 목록으로 대신 보여 준다.</li>
+          </ul></div>
+        <div class="card"><h4>실제 메타·인스타그램 자료</h4>
+          <ul class="plain">
+            <li>Explore(2019): 후보 500개를 증류 모델 150, 가벼운 신경망 50, 깊은 신경망 25로 줄인다. 초당 특성 650억 개, 예측 9,000만 번.</li>
+            <li>Explore(2023): 후보, 1차 Two Tower, 2차 다중 작업 모델, 최종 재순위의 4단계. 모델은 매시간 이어서 학습한다.</li>
+            <li>Unicorn(2013): 메모리 기반 소셜 그래프 검색. typeahead가 하루 10억 건이 넘었다.</li>
+            <li>트렌드(2015): 태그와 장소마다 7일치 5분 창 카운터, 반감기 2시간(검색 요약만 확인).</li>
+          </ul></div>
+      </div>
+    </section>
+    <section id="i-user">
+      <h3>7.6 사용자·그래프·ID: 사용자 표는 끝까지 한 대, 커지는 것은 그래프와 사진 메타다</h3>
+      <p class="sub">사용자 1억 명 × 1KB는 100GB라 3단계에서도 샤딩하지 않는다. 팔로우 간선 500억 개(방향별 8.3TB)와 사진 메타(5년 11TB)만 논리 샤드 8,192개로 나눈다. ID는 1단계부터 시간·샤드·순번을 담은 64비트로 만든다.</p>
+      <div class="stage-band">
+        <div class="st"><b>1단계</b><span class="mono">팔로우 간선 5억 · 57GB</span>
+          <ul class="plain"><li>모듈러 모놀리스, PostgreSQL 한 대</li><li>Redis 서버 세션, argon2id</li><li>팔로우 한 표와 역방향 인덱스, 수는 같은 트랜잭션</li></ul></div>
+        <div class="st"><b>2단계</b><span class="mono">간선 50억 · 571GB</span>
+          <ul class="plain"><li>기능별 DB 분리와 읽기 복제본</li><li>게이트웨이 JWT(15분), 갱신 토큰 회전</li><li>본인 쓰기 직후 몇 초는 주 DB에서 읽기</li></ul></div>
+        <div class="st"><b>3단계</b><span class="mono">간선 500억 · 8.3TB</span>
+          <ul class="plain"><li>논리 8,192 샤드를 물리 주 DB 10대에</li><li>팔로우를 방향별 두 표로, 수리 작업으로 맞춤</li><li>팔로워 수는 1초 모아서 반영</li></ul></div>
+      </div>
+
+      <figure class="fig">
+        <div class="scroll-x">
+        <svg viewBox="0 0 900 200" width="900" height="200" role="img" aria-labelledby="id-t id-d">
+          <title id="id-t">64비트 ID 하나에 시각, 논리 샤드, 순번이 들어간다</title>
+          <desc id="id-d">왼쪽 41비트는 밀리초 시각, 가운데 13비트는 논리 샤드 번호, 오른쪽 10비트는 순번이다. 시각이 앞에 있어 ID 순서가 곧 시간 순서이고, 사진 ID만 보고 샤드를 찾는다.</desc>
+          <rect class="bx key" x="40" y="40" width="533" height="56" rx="4"/><text class="t" x="306" y="64" text-anchor="middle">시각 41비트</text><text class="s" x="306" y="84" text-anchor="middle">밀리초, 69.7년 동안 씀</text>
+          <rect class="bx" x="573" y="40" width="169" height="56" rx="4"/><text class="t" x="657" y="64" text-anchor="middle">논리 샤드 13비트</text><text class="s" x="657" y="84" text-anchor="middle">0 ~ 8,191</text>
+          <rect class="bx" x="742" y="40" width="130" height="56" rx="4"/><text class="t" x="807" y="64" text-anchor="middle">순번 10비트</text><text class="s" x="807" y="84" text-anchor="middle">1ms에 1,024개</text>
+          <text class="s" x="40" y="128">· 커서 페이지: ID 내림차순이 곧 최신순이라 <tspan font-family="var(--font-data)">photo_id &lt; 커서</tspan> 한 줄로 다음 쪽을 찾는다.</text>
+          <text class="s" x="40" y="150">· 샤드 찾기: <tspan font-family="var(--font-data)">(id &gt;&gt; 10) &amp; 8191</tspan>. 공유 링크의 사진 ID만으로 지도 조회 없이 샤드를 안다.</text>
+          <text class="s" x="40" y="172">· 사용자의 샤드 번호를 그 사람의 사진 ID에도 넣어, 한 사람의 사진이 한 샤드에 모인다.</text>
+        </svg>
+        </div>
+        <figcaption>인스타그램이 2011년에 공개한 구조와 같다(2012년 SFPUG 발표 자료로 확인). 순번 10비트면 논리 샤드 하나가 초당 약 102만 개를 만들어, 3단계 댓글 피크 11,574/s의 88배다.</figcaption>
+      </figure>
+
+      <div class="table-wrap"><table class="wide" data-cardify>
+        <thead><tr><th>단계</th><th>고른 것</th><th>대안</th><th>고른 이유</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td><b class="pick">모듈러 모놀리스</b></td><td>책의 마이크로서비스 다섯 개</td><td>1단계 쓰기 피크 합은 1,331/s이고 87%가 좋아요다. 서비스 사이 네트워크 실패와 트랜잭션 비용을 낼 이유가 아직 없다. 인스타그램은 2011년 사용자 1,400만 명을 Django 하나로 받았다.</td></tr>
+          <tr><td>1</td><td><b class="pick">64비트 ID [시각 41 | 샤드 13 | 순번 10]</b></td><td>BIGSERIAL, UUIDv4, UUIDv7</td><td>지금은 비용이 없고 나중에 바꾸기는 어렵다. 인스타그램은 샤드 번호가 없던 옛 사진 3억 장 때문에 사진→사용자 지도를 Redis에 따로 두었다. UUID의 절반 크기다.</td></tr>
+          <tr><td>1</td><td><b class="pick">argon2id</b></td><td>bcrypt(책)</td><td>OWASP 1순위 권고다. bcrypt는 72바이트 제한이 있다. 로그인 피크 0.29/s라 해시 비용은 문제가 아니다.</td></tr>
+          <tr><td>1</td><td><b class="pick">Redis 서버 세션</b>(불투명 토큰)</td><td>JWT(책)</td><td>바로 폐기할 수 있고 서명 키를 관리하지 않아도 된다. 요청 피크 2,000/s는 Redis 한 대로 충분하다.</td></tr>
+          <tr><td>1</td><td><b class="pick">팔로우 한 표 + 역방향 인덱스</b>, status 열</td><td>방향별 두 표, 그래프 DB</td><td>네 가지 조회(누구를, 누가 나를, 내가 X를, X가 나를)가 모두 깊이 1이다. status 열로 비공개 계정 요청과 차단을 담는다. 인스타그램 첫 표도 (source, target, status)였다.</td></tr>
+          <tr><td>1</td><td><b class="pick">행이 실제로 들어갔을 때만 수 +1</b></td><td>책처럼 팔로우마다 +1</td><td>재시도해도 두 번 오르지 않는다. 팔로우는 같은 사람이면 몇 번을 보내도 결과가 같다.</td></tr>
+          <tr><td>2</td><td><b class="pick">기능별 DB 분리와 읽기 복제본</b></td><td>바로 샤딩</td><td>그래프 DB 쓰기 피크 347행/s는 주 한 대에 들어간다. 병목은 피드 작성자 조회 57,870/s 같은 읽기다. 인스타그램도 샤딩 전에 사진 표를 따로 떼었다(2012).</td></tr>
+          <tr><td>2</td><td><b class="pick">게이트웨이 JWT(ES256, 15분)</b>, 갱신 토큰 회전</td><td>Redis 세션 조회 유지</td><td>서비스가 늘면 세션 저장소가 모든 요청의 단일 장애점이 된다. 검증 2만/s × 41.8µs는 0.8코어다(노트북 측정). 회전과 재사용 감지는 RFC 9700을 따른다.</td></tr>
+          <tr><td>3</td><td><b class="pick">논리 8,192 샤드, 물리 주 DB 10대</b></td><td>user_id % 물리 대수</td><td>크기로 19.3TB ÷ 2TB = 10대, 쓰기로 5.8k/s ÷ 1k = 6대라 큰 쪽을 골랐다. 대수를 바꿔도 논리 샤드(2.4GB, 약 24초 복사)만 옮긴다.</td></tr>
+          <tr><td>3</td><td><b class="pick">팔로우를 방향별 두 표로</b>, 비동기 수리 작업</td><td>한 방향만 두고 역조회는 모든 샤드에, 샤드 간 2PC</td><td>"나를 팔로우하는 사람"을 10개 샤드에 물으면 가장 느린 샤드가 응답을 정한다. 저장 1.46배로 한 샤드 조회를 얻는다. TAO(2013)도 역방향 간선을 원자적으로 쓰지 않고 나중에 고친다.</td></tr>
+          <tr><td>3</td><td><b class="pick">사용자 DB는 샤딩하지 않음</b></td><td>사용자도 샤딩</td><td>100GB다. 샤딩하면 username과 email의 유일 제약을 위한 조회 표를 따로 나눠야 한다.</td></tr>
+        </tbody>
+      </table></div>
+
+      <div class="table-wrap"><table class="wide" data-cardify>
+        <thead><tr><th>서비스</th><th>1단계</th><th>2단계</th><th>3단계</th><th>떼는 이유</th></tr></thead>
+        <tbody>
+          <tr><td>사진 업로드</td><td>모듈과 워커</td><td>분리</td><td>유지</td><td>CPU와 대역폭으로 키운다. 3단계 업로드 46Gbps</td></tr>
+          <tr><td>DM</td><td>모듈(웹소켓)</td><td>연결 계층 분리</td><td>저장소도 샤딩</td><td>연결 수로 키운다. 2단계 10만 연결</td></tr>
+          <tr><td>알림</td><td>작업 큐 소비자</td><td>분리</td><td>유지</td><td>푸시 서비스 지연이 웹 워커를 묶지 않게</td></tr>
+          <tr><td>검색</td><td>DB 접두사 인덱스</td><td>분리(OpenSearch)</td><td>대상별 색인</td><td>자동 완성 피크 1,447/s가 DB 한도를 넘음</td></tr>
+          <tr><td>뉴스 피드</td><td>모듈</td><td>모듈과 Redis</td><td>분리</td><td>팬아웃 쓰기 578,704/s가 DB 쓰기 전체의 4.3배</td></tr>
+          <tr><td>상호 작용</td><td>모듈</td><td>저장소만 분리</td><td>분리</td><td>좋아요 115,741/s가 DB 쓰기의 87%</td></tr>
+          <tr><td>사용자·그래프</td><td>모듈</td><td>모듈과 게이트웨이 인증</td><td>사용자·인증과 그래프로 분리</td><td>샤드 라우팅과 두 방향 쓰기를 한 곳에 가둠</td></tr>
+        </tbody>
+      </table></div>
+
+      <div class="grid two">
+        <div class="card"><h4>몰리거나 고장 날 때</h4>
+          <ul class="plain">
+            <li><b>로그인 폭주가 먼저다:</b> 해시 비용이 공격 수단이 된다. 시도 1만/s × 0.215초(scrypt, 노트북 측정)면 2,150코어다. 해시 전에 게이트웨이에서 IP와 계정별로 제한하고 동시 해시 수에 상한을 둔다.</li>
+            <li><b>복제 지연:</b> 팔로우 직후 목록에서 사라져 보이면 사용자는 데이터가 없어졌다고 느낀다. TAO의 복제 지연은 99%가 3초 미만이었다.</li>
+            <li><b>DB 연결 고갈:</b> 웹 프로세스 2,000개 × 물리 샤드 10대면 2만 연결이다. PgBouncer와 서비스별 연결 격리로 막는다.</li>
+          </ul></div>
+        <div class="card"><h4>실제 인스타그램 자료</h4>
+          <ul class="plain">
+            <li>Sharding @ Instagram(SFPUG 2012): 수천 개 논리 샤드를 PG 스키마로 두고 더 적은 기계에 담았다. 사진 DB가 60GB를 넘고 가장 큰 기계 RAM이 68GB일 때 샤딩했다. "꼭 필요할 때까지 샤딩하지 말라"로 끝난다.</li>
+            <li>QCon 2016: 엔지니어 120명 넘게 하루 40~50번 배포하면서도 모놀리스였다.</li>
+            <li>2018 글: 2014년 페이스북 데이터센터로 옮기고 2015년 1곳에서 3곳으로 늘렸다. 소셜 그래프는 TAO.</li>
+          </ul></div>
+      </div>
+    </section>
+  </section>
+
+  <section id="overview">
+    <h2>8. 한눈에 보기: 항목 여섯 × 단계 셋</h2>
+    <p class="sub">같은 행을 왼쪽에서 오른쪽으로 읽으면 그 항목이 어떻게 커지는지 보인다.</p>
+    <div class="table-wrap"><table class="wide" data-cardify>
+      <thead><tr><th>항목</th><th>1단계 · DAU 10만</th><th>2단계 · DAU 100만</th><th>3단계 · DAU 1,000만</th></tr></thead>
+      <tbody>
+        <tr><td>공통 구조</td><td>모듈러 모놀리스, 워커, Redis 작업 큐</td><td>게이트웨이, 서비스 넷 분리, 작업 큐와 카프카</td><td>서비스 여덟, CDC에서 카프카로</td></tr>
+        <tr><td>업로드·저장·전송</td><td>직접 업로드 URL, 변환본 4종, CDN</td><td>이어 올리기, 오리진 쉴드, 90일 뒤 저빈도</td><td>핫 3벌과 웜 EC 2.1배, 지역 입구, 멀티 CDN</td></tr>
+        <tr><td>뉴스 피드</td><td>읽을 때 모으기, 시간순, 커서</td><td>섞기(문턱 1만), 정수 목록 5.2GB, 세션 순위</td><td>섞기(문턱 10만), Redis Cluster 8, 두 단계 순위</td></tr>
+        <tr><td>상호 작용·알림</td><td>카운터 열, 아웃박스, 1시간 묶기</td><td>사진 ID 샤딩 16, 수 캐시와 리스, 카프카</td><td>256샤드, 1초 합산, CDC, 넓은 열 알림 함</td></tr>
+        <tr><td>DM</td><td>앱 서버 웹소켓, PostgreSQL, NOTIFY</td><td>게이트웨이 3대, 접속 위치 Redis, 아웃박스에서 카프카</td><td>대화 ID 샤딩, 동기화 로그, 게이트웨이 24대</td></tr>
+        <tr><td>검색·탐색</td><td>접두사 인덱스, 5분 cron, 인기순 목록</td><td>OpenSearch와 nori, Redis 트렌드, 공용 후보 풀</td><td>대상별 색인, 카산드라 태그 목록, Flink, 다단계 순위</td></tr>
+        <tr><td>사용자·그래프·ID</td><td>64비트 ID, 서버 세션, 팔로우 한 표</td><td>기능별 DB, JWT와 갱신 토큰 회전, 복제본</td><td>논리 8,192·물리 10, 방향별 두 표, 사용자 DB는 그대로</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="diff">
+    <h2>9. 책과 다르게 한 것: 열두 곳</h2>
+    <p class="sub">책의 설계를 그대로 두면 3단계 숫자에서 막히는 곳과, 책 안에서 서로 맞지 않는 곳이다.</p>
+    <div class="table-wrap"><table class="wide" data-cardify>
+      <thead><tr><th>책</th><th>이 설계</th><th>이유</th></tr></thead>
+      <tbody>
+        <tr><td>사진 파일을 <code>POST /photos</code> 본문으로 보낸다</td><td>직접 업로드 URL</td><td>3단계에 API 계층이 46Gbps와 동시 연결 9,259개를 받게 된다.</td></tr>
+        <tr><td>CDN에 없으면 업로드 서비스가 사진을 가져온다</td><td>CDN이 객체 저장소에서 직접 가져온다</td><td>서비스가 바이트를 중계할 이유가 없다.</td></tr>
+        <tr><td>처음부터 마이크로서비스 다섯 개</td><td>모듈러 모놀리스, 자원 단위로 분리</td><td>1단계 쓰기 피크 합 1,331/s다. 인스타그램은 2016년에도 모놀리스였다.</td></tr>
+        <tr><td>카프카로 사진 처리와 DM을 비동기 처리</td><td>작업은 작업 큐, 이벤트는 2단계부터 카프카, DM 전달 경로에는 두지 않음</td><td>소비자 수와 되감기 필요가 다르다. DM은 카프카 지연이 채팅 지연이 된다.</td></tr>
+        <tr><td>요청마다 팔로잉 → 사진 수집 → 순위(pull), <code>offset</code></td><td>1단계만 pull, 2단계부터 섞기, 커서, 세션당 한 번 순위</td><td>2단계 pull은 인덱스 탐색 289만 회/s다. offset은 새 사진 17장만큼 다시 보여 준다.</td></tr>
+        <tr><td>웹소켓·롱 폴링으로 피드를 실시간으로 밀어 준다</td><td>앱을 열 때 당겨 오기와 "새 게시물" 버튼</td><td>피크 104만 연결을 피드만을 위해 들고 있을 이유가 없다. 인스타그램도 2018년에 버튼을 택했다.</td></tr>
+        <tr><td>좋아요·댓글이 생기면 피드 캐시를 바로 고친다</td><td>피드에는 ID만, 수는 붙일 때 읽는다</td><td>고치면 좋아요 23,148/s마다 팔로워 목록 500개를 고쳐 써야 한다.</td></tr>
+        <tr><td>팔로우하면 두 사람의 수를 바로 올린다</td><td>1·2단계는 행이 들어갔을 때만 같은 트랜잭션에서, 3단계는 1초 모아서</td><td>재시도로 두 번 오르는 것을 막고, 3단계에서는 두 행이 다른 샤드에 있다.</td></tr>
+        <tr><td>DM은 (보낸 사람, 받는 사람, 시각)</td><td>대화·참여자·메시지, 대화별 순서 번호</td><td>받는 사람 하나로는 그룹을 못 담고, 시각으로는 순서를 보장하지 못한다.</td></tr>
+        <tr><td>정형 데이터는 RDB, 활동 데이터는 NoSQL</td><td>항목별로 다시 판단</td><td>좋아요는 "들어갔나"를 원자적으로 알아야 해 샤드 RDB, DM은 순서 번호 때문에 관계형, 태그 목록과 알림 함은 범위 읽기뿐이라 카산드라.</td></tr>
+        <tr><td>bcrypt와 JWT</td><td>argon2id, 1단계 서버 세션, 2단계 JWT 15분과 갱신 토큰 회전</td><td>JWT는 바로 폐기하기 어렵다. 1단계에는 서명 키 관리가 짐이다.</td></tr>
+        <tr><td>변경되면 캐시를 바로 갱신한다</td><td>캐시는 지우고, 다시 채울 때 리스</td><td>두 쓰기가 경쟁하면 옛 값이 남는다. 리스는 지운 직후 몰리는 읽기를 키당 한 번으로 줄인다.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="next">
+    <h2>10. 고도화 후보: 같은 부하를 더 적은 자원으로</h2>
+    <p class="sub">3단계 설계에 아직 넣지 않은 것 가운데 출처나 계산이 있는 것만 골랐다. 대가가 제품 결정인 것은 "정할 것"에도 올렸다.</p>
+    <div class="table-wrap"><table class="wide" data-cardify>
+      <thead><tr><th>무엇을</th><th>줄어드는 것</th><th>근거</th><th>대가</th></tr></thead>
+      <tbody>
+        <tr><td>원본 대신 마스터(긴 변 2048px, 약 1MB)만 보관</td><td>원본 저장 182.5PB → 36.5PB(80% 감소), 업로드 피크 46 → 9.3Gbps</td><td>계산. 인스타그램 도움말의 1080px 정책은 검색 요약만 확인</td><td>원본을 되살릴 수 없다</td></tr>
+        <tr><td>피드 변환본을 WebP로</td><td>송출 피크 1.39 → 0.99Tbps(29% 감소)</td><td>단일 시험의 206KB/289KB 비율(검색 요약)</td><td>형식마다 캐시 키와 저장이 는다. AVIF는 메타 실험에서 디코드가 3.3배 느렸다</td></tr>
+        <tr><td>CDN 에지 교체 정책 S4LRU</td><td>오리진에서 에지로 가는 대역폭 10% 감소</td><td>페이스북 사진 캐싱 분석(SOSP 2013)</td><td>CDN이 정책 변경을 허용해야 한다</td></tr>
+        <tr><td>활성 팔로워에게만 밀어 넣기</td><td>피드 캐시 쓰기 578,704 → 57,870/s</td><td>계산. 팔로워 중 DAU가 10%라고 가정</td><td>활성 집합을 따로 유지해야 한다</td></tr>
+        <tr><td>좋아요 저장을 LSM 엔진(MyRocks류)으로</td><td>5년 365TB → 약 104TB</td><td>MyRocks의 LinkBench 3.5배(2016)를 우리 행에 옮긴 계산</td><td>우리 행이 LinkBench와 비슷한지 재봐야 한다</td></tr>
+        <tr><td>좋아요 알림을 지연 허용 등급으로</td><td>푸시 피크 16,204 → 9,722/s(40% 감소)</td><td>계산. 메타 Async(2020)의 구분</td><td>좋아요 알림이 몇 분 늦는다</td></tr>
+        <tr><td>DM 게이트웨이 밀도 5만 → 20만 연결</td><td>24대 → 6~8대</td><td>계산. 왓츠앱은 서버당 100만으로 운영</td><td>한 대가 죽을 때 재접속이 4배. 드레인과 백오프가 먼저다</td></tr>
+        <tr><td>DM 하트비트 30초 → 60초</td><td>33,333 → 16,667/s</td><td>계산</td><td>통신사 NAT 유휴 시간을 재야 한다</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+  <section id="quiz">
+    <h2>11. 퀴즈: 여덟 문항</h2>
+    <p class="sub">보기를 누르면 맞았는지와 그 보기에 대한 설명이 나온다.</p>
+    <div class="quiz" data-quiz>
+      <fieldset class="card q"><legend>1. 책의 "초당 최대 사진 업로드 230장"은 무엇인가?</legend>
+        <button type="button" data-ok="0" data-why="1,000만 × 2 ÷ 86,400은 하루를 고르게 나눈 값이라 최대가 될 수 없다.">하루 중 가장 바쁜 1초의 값</button>
+        <button type="button" data-ok="1" data-why="맞다. 하루 2,000만 장을 86,400초로 나눈 평균이다. 피크는 배수를 따로 정해야 하고, 이 문서는 5배(1,157장/s)로 두었다.">하루 평균</button>
+        <button type="button" data-ok="0" data-why="5배 피크는 1,157장/s다. 책은 피크 배수를 정하지 않았다.">평균의 5배 피크</button>
+        <p class="why" aria-live="polite"></p>
+      </fieldset>
+      <fieldset class="card q"><legend>2. 3단계에서 책처럼 사진이 API 서버를 거친다. 업로드 피크 1,157장/s, 한 장에 8초(5Mbps 업링크)면 API 계층에 동시에 열린 업로드 연결은?</legend>
+        <button type="button" data-ok="0" data-why="초당 도착 수일 뿐이다. 한 장이 8초 동안 연결을 붙잡는다.">1,157개</button>
+        <button type="button" data-ok="1" data-why="맞다. 리틀의 법칙으로 동시 개수는 도착률 × 머무는 시간 = 1,157 × 8이다. 직접 업로드 URL을 쓰면 이 연결을 객체 저장소가 받는다.">9,259개</button>
+        <button type="button" data-ok="0" data-why="노출 피크(578,704/s)와 섞은 숫자다. 업로드와는 관계가 없다.">578,704개</button>
+        <p class="why" aria-live="polite"></p>
+      </fieldset>
+      <fieldset class="card q"><legend>3. 피드 캐시를 정렬 집합(zset) 대신 사진 ID 정수 목록으로 둘 수 있는 가장 큰 이유는?</legend>
+        <button type="button" data-ok="0" data-why="읽기 속도 차이가 이유가 아니다. 순서를 무엇이 정하느냐가 핵심이다.">목록이 zset보다 읽기가 빠르다</button>
+        <button type="button" data-ok="1" data-why="맞다. ID 앞 41비트가 시각이라 앞에 넣는 순서가 곧 시간순이다. 점수가 필요 없어 메모리가 10.06배 준다.">사진 ID에 시각이 들어 있어 넣는 순서가 시간순이다</button>
+        <button type="button" data-ok="0" data-why="반대다. 목록은 중복을 막지 못해 멱등 키와 읽을 때 거르기를 따로 둔다. 중복을 막는 것은 zset의 장점이다.">목록은 중복을 자동으로 막는다</button>
+        <p class="why" aria-live="polite"></p>
+      </fieldset>
+      <fieldset class="card q"><legend>4. 유명인 사진 한 장에 좋아요가 초당 750건 온다. 좋아요마다 같은 트랜잭션에서 <code>like_count + 1</code>을 하면 가장 먼저 한계에 닿는 것은?</legend>
+        <button type="button" data-ok="0" data-why="하루 20억 행이라도 디스크는 샤드로 나뉘어 있다. 750건/s는 용량 문제가 아니다.">좋아요 표의 디스크 용량</button>
+        <button type="button" data-ok="1" data-why="맞다. 행 잠금은 커밋까지 유지되어 한 행은 초당 500~1,000번(가정)이 끝이다. 사진별로 1초씩 모아서 더하면 그 행은 초당 1번만 갱신된다.">그 사진 한 행의 잠금 대기</button>
+        <button type="button" data-ok="0" data-why="수 캐시는 읽기 쪽이다. 쓰기 경로의 병목과 다르다.">수 캐시 메모리</button>
+        <p class="why" aria-live="polite"></p>
+      </fieldset>
+      <fieldset class="card q"><legend>5. 좋아요를 DB에 커밋한 뒤 같은 코드에서 카프카로 바로 발행한다. 그 사이에 서버가 죽으면?</legend>
+        <button type="button" data-ok="0" data-why="이미 커밋했으므로 되돌아가지 않는다.">좋아요도 롤백된다</button>
+        <button type="button" data-ok="1" data-why="맞다. DB와 브로커에 따로 쓰는 이중 쓰기는 원자적이지 않다. 같은 트랜잭션의 아웃박스 행이나 트랜잭션 로그(CDC)에서 내보내면 사라지지 않는다.">좋아요는 남고 수 갱신과 알림 이벤트는 사라진다</button>
+        <button type="button" data-ok="0" data-why="카프카는 받지 못한 메시지를 알 수 없다.">카프카가 자동으로 다시 보낸다</button>
+        <p class="why" aria-live="polite"></p>
+      </fieldset>
+      <fieldset class="card q"><legend>6. 받는 사람 휴대폰이 지하철에서 30분 끊겼다가 다시 연결됐다. 놓친 DM을 빠짐없이 받는 방법은?</legend>
+        <button type="button" data-ok="0" data-why="카프카 오프셋은 소비자 그룹 × 파티션 단위라 기기나 대화 단위의 진도를 담지 못한다.">서버가 카프카 오프셋을 30분 전으로 되돌린다</button>
+        <button type="button" data-ok="1" data-why="맞다. 진실 원본(메시지 샤드와 동기화 로그)에서 커서 다음을 범위로 읽고, (대화 ID, 순서 번호)로 중복을 지운다.">기기가 기억한 마지막 번호 다음부터 당겨 온다</button>
+        <button type="button" data-ok="0" data-why="푸시는 최선 노력이고 FCM은 접히지 않는 메시지를 100건 넘게 쌓지 않는다. 정본이 될 수 없다.">서버가 30분치 메시지를 푸시로 보낸다</button>
+        <p class="why" aria-live="polite"></p>
+      </fieldset>
+      <fieldset class="card q"><legend>7. 3단계에서 인기 태그에 사진 3.65억 장이 붙었다. 카산드라 태그 목록의 파티션 키를 태그 ID만으로 두면 가장 큰 문제는?</legend>
+        <button type="button" data-ok="0" data-why="그 태그의 쓰기 피크는 11.6건/s에 그친다. 속도가 문제가 아니다.">초당 수만 건의 쓰기를 노드 하나가 못 받는다</button>
+        <button type="button" data-ok="1" data-why="맞다. 파티션 하나가 약 11GB로 커져 읽기, 컴팩션, 복구가 느려진다. (태그, 하루) 버킷이면 약 6MB다.">파티션 하나가 끝없이 커진다</button>
+        <button type="button" data-ok="0" data-why="사진 ID는 64비트 시간순 ID라 충돌하지 않는다.">사진 ID가 충돌한다</button>
+        <p class="why" aria-live="polite"></p>
+      </fieldset>
+      <fieldset class="card q"><legend>8. 팔로우를 팔로우하는 사람(follower) 기준으로 샤딩했다. "나를 팔로우하는 사람"을 샤드 하나에서 얻는 방법은?</legend>
+        <button type="button" data-ok="0" data-why="되기는 하지만 10개 샤드 중 가장 느린 샤드가 응답 시간을 정한다.">모든 샤드에 물어 합친다</button>
+        <button type="button" data-ok="0" data-why="보조 인덱스는 그 샤드 안에서만 쓸 수 있어 결국 모든 샤드에 물어야 한다.">각 샤드에 팔로우 대상 기준 보조 인덱스를 더한다</button>
+        <button type="button" data-ok="1" data-why="맞다. 저장이 1.46배 늘고 두 쓰기가 원자적이지 않아 수리 작업을 함께 둔다. TAO도 같은 방식이다.">팔로우 대상 기준으로 샤딩한 두 번째 사본을 둔다</button>
+        <p class="why" aria-live="polite"></p>
+      </fieldset>
+    </div>
+  </section>
+
+  <section id="decide">
+    <h2>12. 정할 것과 확인하지 못한 것</h2>
+    <div class="grid two">
+      <div class="card decide"><h3>정할 것</h3>
+        <ul class="plain">
+          <li><b>피크 배수:</b> 5배(10·11장과 같음)인지, 흔히 쓰는 기본값 2배인지. 모든 크기가 이 값에 비례한다.</li>
+          <li><b>원본 보관:</b> 원본 5MB를 계속 둘지, 2048px 마스터만 둘지. 저장이 80% 달라진다.</li>
+          <li><b>유명인 문턱:</b> "예산 1%, 20초" 가정. 60초를 허용하면 3단계 문턱이 약 35만 명이다.</li>
+          <li><b>피드 캐시 길이:</b> 500개인지, "다 봤어요"를 위해 이틀치 2,000개인지(3단계 51.8GB → 약 207GB).</li>
+          <li><b>캡션 검색 범위:</b> 최근 90일만인지 전체인지. 색인이 20배 차이 난다.</li>
+          <li><b>알림 묶기 창:</b> 좋아요 1시간, 댓글 15분 가정. 푸시 수를 정한다.</li>
+          <li><b>DM:</b> 보관 기간, 그룹 상한(250명 가정), 종단 간 암호화를 넣을지.</li>
+          <li><b>3단계 저장 운영:</b> 관리형 객체 저장소를 계속 쓸지, 핫·웜을 직접 운영할지. 단가는 비교하지 않았다.</li>
+        </ul>
+      </div>
+      <div class="card unknown"><h3>확인하지 못한 것</h3>
+        <ul class="plain">
+          <li><b>인스타그램 엔지니어링 원문:</b> instagram-engineering.com은 접속이 거부되고 Medium 사본은 403이었다. "Sharding &amp; IDs"(2011)는 같은 내용의 SFPUG 2012 발표 자료로 대신 확인했다. 트렌드, 검색 구조, DM, Instagration, Cassandra 꼬리 지연 글은 검색 요약만 봤다.</li>
+          <li><b>재지 않은 가정:</b> 변환 0.3 CPU초, CDN 적중률, 좋아요 행 100B, 한 행 잠금 한계, Redis 샤드당 명령 수, 게이트웨이당 연결 수, DM 이용률, 검색 요청 수는 모두 가정이다.</li>
+          <li><b>노트북에서 잰 값:</b> JWT 검증(ES256 41.8µs)과 scrypt 해시(215ms)는 서버에서 다시 재야 한다. argon2id는 재지 못했다.</li>
+          <li><b>책 가정끼리의 모순:</b> 노출 하루 100억은 팔로워 전원이 매일 접속해야 성립한다. 좋아요는 인스타그램 2016년 실제 비율보다 DAU당 약 14배 크다.</li>
+          <li><b>지금의 인스타그램:</b> 사용자 데이터가 PostgreSQL인지 카산드라·TAO인지 자료마다 다르다. Unicorn을 지금도 쓰는지, DM이 내부에서 Iris를 쓰는지 확인하지 못했다.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <p>근거: 『요즘 개발자를 위한 시스템 설계 수업』 12장(디렌드라 신하, 테자스 초프라). 피드 캐시 메모리는 11장에서 Redis 7.4로 잰 값이다. 아래는 직접 열어 본 공개 자료다.</p>
+    <ul>
+      <li>Facebook: <a href="https://www.usenix.org/legacy/event/osdi10/tech/full_papers/Beaver.pdf">Haystack(OSDI 2010)</a>, <a href="https://www.usenix.org/system/files/conference/osdi14/osdi14-paper-muralidhar.pdf">f4(OSDI 2014)</a>, <a href="https://www.cs.princeton.edu/~wlloyd/papers/fb-photo-caching-sosp13.pdf">사진 캐싱 분석(SOSP 2013)</a>, <a href="https://aomedia.org/docs/ICIP-2024-Adopting-Modern-Image-Codecs-at-Scale.pdf">이미지 코덱 도입(ICIP 2024)</a></li>
+      <li>인스타그램: <a href="https://media.postgresql.org/sfpug/instagram_sfpug.pdf">Sharding @ Instagram(SFPUG 2012)</a>, <a href="https://qconsf.com/sf2016/system/files/presentation-slides/scaling_instagram_infrastructure_-_qcon_sf_2016.pdf">Scaling Instagram Infrastructure(QCon 2016)</a>, <a href="https://opensource.com/article/18/10/instagram-scaled-infrastructure">대륙 간 확장(2018)</a>, <a href="https://www.slideshare.net/DataStax/cassandra-at-instagram-2016">Cassandra at Instagram 2016</a>, <a href="https://about.instagram.com/blog/announcements/see-posts-you-care-about-first-in-your-feed">피드 순서 공지(2016)</a>, <a href="https://about.instagram.com/blog/announcements/new-posts-button-to-improve-instagram-feed">새 게시물 버튼(2018)</a>, <a href="https://highscalability.com/instagram-architecture-14-million-users-terabytes-of-photos/">What Powers Instagram 요약(2011)</a></li>
+      <li>메타 인프라: <a href="https://www.usenix.org/conference/atc13/technical-sessions/presentation/bronson">TAO(2013)</a>, <a href="https://www.usenix.org/system/files/conference/nsdi13/nsdi13-final170_update.pdf">Scaling Memcache(NSDI 2013)</a>, <a href="https://www.usenix.org/conference/nsdi15/technical-sessions/presentation/sharma">Wormhole(NSDI 2015)</a>, <a href="https://engineering.fb.com/2016/08/31/core-infra/myrocks-a-space-and-write-optimized-mysql-database/">MyRocks(2016)</a>, <a href="https://engineering.fb.com/2020/08/17/production-engineering/async/">Async(2020)</a>, <a href="https://engineering.fb.com/2021/02/22/production-engineering/foqs-scaling-a-distributed-priority-queue/">FOQS(2021)</a></li>
+      <li>메시지: <a href="https://engineering.fb.com/2014/10/09/production-engineering/building-mobile-first-infrastructure-for-messenger/">메신저 Iris(2014)</a>, <a href="https://engineering.fb.com/2018/06/26/core-infra/migrating-messenger-storage-to-optimize-performance/">메신저 저장소 이전(2018)</a>, <a href="https://www.eecg.utoronto.ca/~stumm/Papers/Barber-sosp-21.pdf">Bladerunner(SOSP 2021)</a>, <a href="https://engineering.fb.com/2023/12/06/security/building-end-to-end-security-for-messenger/">메신저 종단 간 암호화(2023)</a></li>
+      <li>검색·추천: <a href="https://ai.meta.com/blog/powered-by-ai-instagrams-explore-recommender-system/">Explore(2019)</a>, <a href="https://engineering.fb.com/2023/08/09/ml-applications/scaling-instagram-explore-recommendations-system/">Explore 확장(2023)</a>, <a href="https://www.vldb.org/pvldb/vol6/p1150-curtiss.pdf">Unicorn(VLDB 2013)</a></li>
+      <li>문서: <a href="https://firebase.google.com/docs/cloud-messaging/throttling-and-quotas">FCM 한도</a>, <a href="https://developer.apple.com/documentation/usernotifications/sending-notification-requests-to-apns">APNs</a>, <a href="https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html">OWASP 비밀번호 저장</a>, <a href="https://www.rfc-editor.org/rfc/rfc9700.html">RFC 9700</a>, <a href="https://www.elastic.co/guide/en/elasticsearch/plugins/current/analysis-nori-tokenizer.html">nori</a></li>
+    </ul>
+  </footer>
+</main>
+<script>
+function safeGet(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }
+function safeSet(k,v){ try { localStorage.setItem(k,v); } catch (e) {} }
+const fmt = n => Math.round(n).toLocaleString('ko-KR');
+const man = n => n >= 1e5 ? (n / 1e4).toFixed(1).replace(/\.0$/, '') + '만' : fmt(n);
+const bytes = b => b >= 1e15 ? (b / 1e15).toFixed(1).replace(/\.0$/, '') + 'PB' : b >= 1e12 ? (b / 1e12).toFixed(1).replace(/\.0$/, '') + 'TB' : (b / 1e9).toFixed(0) + 'GB';
+const tbps = x => x.toFixed(2);
+const bw = x => x >= 1 ? `${x.toFixed(2)}Tbps` : `${Math.round(x * 1000).toLocaleString('ko-KR')}Gbps`;
+
+/* 표를 좁은 화면에서 카드로 */
+document.querySelectorAll('table[data-cardify]').forEach(t => {
+  const heads = [...t.querySelectorAll('thead th')].map(th => th.dataset.l || th.textContent.trim());
+  t.querySelectorAll('tbody tr').forEach(r => [...r.cells].forEach((td, i) => td.dataset.l = heads[i] || ''));
+  t.classList.add('cards');
+});
+
+/* 규모 계산기 */
+document.querySelectorAll('[data-scale]').forEach(root => {
+  const st = { dau: 1000, ppd: 2, fol: 500, kb: 5000, peak: 5 };
+  const base = { ...st };
+  const model = s => {
+    const up = s.dau * 1e4 * s.ppd / 86400;
+    const imp = up * s.fol;
+    return { up, imp, page: imp / 10, like: up * 100,
+      tx: imp * s.kb * 1e3 * 8 / 1e12, day: s.dau * 1e4 * s.ppd * 5e6 };
+  };
+  const r = k => root.querySelector(`[data-r="${k}"]`);
+  function draw() {
+    root.querySelectorAll('[data-s]').forEach(i => { i.value = st[i.dataset.s]; root.querySelector(`[data-o="${i.dataset.s}"]`).textContent = st[i.dataset.s]; });
+    root.querySelectorAll('[data-kb]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.kb === st.kb));
+    const m = model(st), p = st.peak;
+    r('up').textContent = `${fmt(m.up)} / ${fmt(m.up * p)}장/s`;
+    r('imp').textContent = `${man(m.imp)} / ${man(m.imp * p)}/s`;
+    r('page').textContent = `${fmt(m.page * p)}/s`;
+    r('like').textContent = `${fmt(m.like * p)}/s`;
+    r('tx').textContent = `${bw(m.tx)} / ${bw(m.tx * p)}`;
+    r('st').textContent = `${bytes(m.day)} / ${bytes(m.day * 1825)}`;
+    const b = model(base);
+    const diff = [];
+    const ratio = (a, b) => a >= b ? `${(a / b).toLocaleString('ko-KR', { maximumFractionDigits: 1 })}배` : `${Math.round(b / a).toLocaleString('ko-KR')}분의 1`;
+    if (st.dau !== base.dau) diff.push(`DAU가 책의 ${ratio(st.dau, base.dau)}`);
+    if (st.ppd !== base.ppd || st.fol !== base.fol) diff.push(`DAU 1명당 노출이 책 가정의 ${ratio(st.ppd * st.fol, base.ppd * base.fol)}`);
+    if (st.kb !== base.kb) diff.push(`변환본(${st.kb.toLocaleString('ko-KR')}KB)을 보내 같은 노출의 전송이 원본의 ${(5000 / st.kb).toFixed(0)}분의 1`);
+    if (st.peak !== base.peak) diff.push(`피크를 평균의 ${st.peak}배로 둠`);
+    const heavy = m.tx * p >= 1 ? `전송 피크 ${tbps(m.tx * p)}Tbps가 가장 무겁다.` : `전송 피크는 ${(m.tx * p * 1000).toFixed(0)}Gbps다.`;
+    root.querySelector('.calc-out').textContent = diff.length ? `${diff.join(', ')}. ${heavy}` : `책의 가정 그대로다. 전송이 평균 ${tbps(m.tx)}Tbps로 가장 무겁다.`;
+  }
+  root.querySelectorAll('[data-s]').forEach(i => i.addEventListener('input', () => { st[i.dataset.s] = +i.value; draw(); }));
+  root.querySelectorAll('[data-kb]').forEach(b => b.addEventListener('click', () => { st.kb = +b.dataset.kb; draw(); }));
+  root.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => { Object.assign(st, JSON.parse(b.dataset.p)); draw(); }));
+  draw();
+});
+
+/* 단계별 재생 그림 */
+document.querySelectorAll('[data-steps]').forEach(f => {
+  const parts = [...f.querySelectorAll('[data-step]')], caps = [...f.querySelectorAll('.caps li')].map(li => li.textContent);
+  const r = f.querySelector('input[type=range]'), cap = f.querySelector('.steps-cap');
+  const show = k => { r.value = k; parts.forEach(p => p.classList.toggle('off', +p.dataset.step > k)); cap.textContent = caps[k - 1] || ''; };
+  r.addEventListener('input', () => show(+r.value));
+  f.querySelector('[data-prev]').onclick = () => show(Math.max(1, +r.value - 1));
+  f.querySelector('[data-next]').onclick = () => show(Math.min(+r.max, +r.value + 1));
+  show(+r.max);
+});
+
+/* 퀴즈 */
+document.querySelectorAll('[data-quiz] .q').forEach(q => q.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+  q.querySelectorAll('button').forEach(x => x.classList.remove('right', 'wrong'));
+  b.classList.add(b.dataset.ok === '1' ? 'right' : 'wrong'); q.querySelector('.why').textContent = b.dataset.why;
+})));
+</script>
+</body>
+</html>
